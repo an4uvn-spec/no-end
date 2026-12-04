@@ -5,323 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#7d9fdc">
+  <meta name="theme-color" content="#1cb4f0">
   <title>Giáng Sinh An Lành 2026</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-scene="loading">
 
-  <!-- ===== Nền thị trấn tuyết (SVG, tràn viền) ===== -->
-  <svg id="bg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="g-sky" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#7d9fdc"/>
-        <stop offset=".55" stop-color="#bcd0f0"/>
-        <stop offset="1" stop-color="#f6dce6"/>
-      </linearGradient>
-      <linearGradient id="g-snow" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#eef4fd"/>
-        <stop offset="1" stop-color="#ffffff"/>
-      </linearGradient>
-      <radialGradient id="g-glow">
-        <stop offset="0" stop-color="#ffe9a8" stop-opacity=".9"/>
-        <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="g-sun">
-        <stop offset="0" stop-color="#fff8e4" stop-opacity=".9"/>
-        <stop offset="1" stop-color="#fff8e4" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="g-wood" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#dba06a"/>
-        <stop offset="1" stop-color="#bb7a4b"/>
-      </linearGradient>
-      <linearGradient id="g-window" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#ffe7a6"/>
-        <stop offset="1" stop-color="#ffc56b"/>
-      </linearGradient>
-
-      <g id="wreath">
-        <circle r="30" fill="none" stroke="#2f8a57" stroke-width="15"/>
-        <circle r="30" fill="none" stroke="#4fb276" stroke-width="5" stroke-dasharray="7 9"/>
-        <circle cx="21" cy="21" r="4.5" fill="#e04a55"/><circle cx="-24" cy="15" r="4.5" fill="#e04a55"/>
-        <circle cx="-8" cy="29" r="4.5" fill="#e04a55"/><circle cx="28" cy="-8" r="4.5" fill="#e04a55"/>
-        <path d="M0 -30 l-18 -12 v24z M0 -30 l18 -12 v24z" fill="#d8434e"/>
-        <path d="M-3 -28 l-8 22 h6z M3 -28 l8 22 h-6z" fill="#c23744"/>
-        <circle cy="-30" r="6" fill="#b8323d"/>
-      </g>
-
-      <g id="stall">
-        <rect x="0" y="-230" width="220" height="230" fill="url(#g-wood)"/>
-        <g stroke="#a3653a" stroke-opacity=".35" stroke-width="3">
-          <line x1="22" y1="-230" x2="22" y2="0"/><line x1="44" y1="-230" x2="44" y2="0"/>
-          <line x1="66" y1="-230" x2="66" y2="0"/><line x1="88" y1="-230" x2="88" y2="0"/>
-          <line x1="110" y1="-230" x2="110" y2="0"/><line x1="132" y1="-230" x2="132" y2="0"/>
-          <line x1="154" y1="-230" x2="154" y2="0"/><line x1="176" y1="-230" x2="176" y2="0"/>
-          <line x1="198" y1="-230" x2="198" y2="0"/>
-        </g>
-        <rect x="28" y="-180" width="164" height="112" rx="8" fill="#6b3f25"/>
-        <rect x="36" y="-172" width="148" height="100" rx="6" fill="url(#g-window)" opacity=".75"/>
-        <rect x="16" y="-74" width="188" height="18" rx="5" fill="#8c5432"/>
-        <rect x="16" y="-80" width="188" height="9" rx="4.5" fill="#fff"/>
-        <rect x="40" y="-104" width="26" height="24" rx="4" fill="#e04a55"/><rect x="50" y="-104" width="6" height="24" fill="#ffd166"/>
-        <rect x="74" y="-96" width="20" height="16" rx="4" fill="#4fb276"/>
-        <circle cx="114" cy="-92" r="12" fill="#ffd166"/>
-        <rect x="134" y="-108" width="28" height="28" rx="4" fill="#6c8fe0"/><rect x="134" y="-98" width="28" height="6" fill="#fff"/>
-        <rect x="168" y="-98" width="18" height="18" rx="4" fill="#e04a55"/>
-        <path d="M-16 -222 L18 -292 L110 -334 L202 -292 L236 -222 Z" fill="#cc444d"/>
-        <path d="M18 -292 L110 -334 L202 -292 L194 -280 Q170 -296 150 -284 Q128 -306 110 -298 Q90 -310 70 -288 Q46 -300 26 -280 Z" fill="#fff"/>
-        <path d="M-16 -222 L236 -222 L236 -212 Q220 -204 206 -212 Q190 -202 176 -212 Q150 -200 120 -212 Q90 -202 60 -212 Q36 -202 16 -212 Q0 -204 -16 -212 Z" fill="#fff"/>
-        <use href="#wreath" transform="translate(110 -262) scale(.72)"/>
-      </g>
-
-      <g id="pine">
-        <path d="M0 -62 L24 -20 L13 -20 L30 8 L-30 8 L-13 -20 L-24 -20 Z" fill="#6aa58a"/>
-        <path d="M0 -62 L11 -42 L5 -39 L-2 -43 L-11 -42 Z M-13 -20 L13 -20 L18 -12 L8 -15 L0 -11 L-9 -15 L-18 -12 Z" fill="#fff"/>
-        <rect x="-4" y="8" width="8" height="10" fill="#8a6a55"/>
-      </g>
-
-      <path id="star" d="M0 -26 L7.6 -8 L26 -8 L11 4 L16.5 22 L0 11 L-16.5 22 L-11 4 L-26 -8 L-7.6 -8 Z"/>
-    </defs>
-
-    <!-- Lớp xa -->
-    <g class="layer layer-far">
-      <rect width="1600" height="900" fill="url(#g-sky)"/>
-      <circle cx="1310" cy="150" r="140" fill="url(#g-sun)"/>
-      <circle cx="1310" cy="150" r="48" fill="#fffaf0"/>
-      <g class="clouds">
-        <g fill="#fff" opacity=".85">
-          <g transform="translate(180 130)"><ellipse rx="80" ry="26"/><circle cx="-30" cy="-16" r="30"/><circle cx="20" cy="-24" r="38"/></g>
-          <g transform="translate(760 90) scale(.8)"><ellipse rx="90" ry="26"/><circle cx="-34" cy="-18" r="32"/><circle cx="24" cy="-26" r="40"/></g>
-          <g transform="translate(1520 260) scale(.7)"><ellipse rx="80" ry="24"/><circle cx="-26" cy="-14" r="28"/><circle cx="22" cy="-22" r="34"/></g>
-        </g>
-      </g>
-      <path d="M0 480 L170 340 L290 420 L470 300 L650 430 L860 320 L1060 440 L1260 330 L1450 420 L1600 360 V900 H0 Z" fill="#d6e2f5"/>
-      <path d="M170 340 L208 372 L190 380 L170 364 L150 378 L136 368 Z M470 300 L512 334 L490 340 L470 326 L448 342 L430 334 Z M860 320 L904 354 L880 360 L860 346 L838 362 L818 354 Z M1260 330 L1302 362 L1280 368 L1260 354 L1240 370 L1222 362 Z" fill="#fff"/>
-      <path d="M0 520 Q200 460 420 510 T860 500 T1300 505 T1600 490 V900 H0 Z" fill="#e8eff9"/>
-      <g id="far-pines"></g>
-    </g>
-
-    <!-- Lớp giữa -->
-    <g class="layer layer-mid">
-      <rect x="0" y="560" width="1600" height="340" fill="url(#g-snow)"/>
-
-      <!-- Cây thông lớn -->
-      <g transform="translate(965 600)">
-        <rect x="-20" y="-40" width="40" height="44" rx="6" fill="#7a4a2b"/>
-        <path d="M0 -390 L95 -250 Q48 -232 0 -246 Q-48 -232 -95 -250 Z" fill="#3d9668"/>
-        <path d="M0 -330 L130 -150 Q65 -128 0 -146 Q-65 -128 -130 -150 Z" fill="#368d61"/>
-        <path d="M0 -250 L168 -34 Q84 -8 0 -30 Q-84 -8 -168 -34 Z" fill="#2f8458"/>
-        <path d="M0 -390 L36 -337 Q18 -326 0 -334 Q-18 -326 -36 -337 Z M-58 -300 L0 -306 L58 -300 L70 -282 Q35 -270 0 -280 Q-35 -270 -70 -282 Z M-92 -212 L0 -220 L92 -212 L108 -192 Q54 -178 0 -190 Q-54 -178 -108 -192 Z" fill="#fff" opacity=".95"/>
-        <g id="tree-deco"></g>
-        <use href="#star" x="0" y="-392" fill="#ffd166" class="tree-star"/>
-      </g>
-
-      <!-- Hai quầy gỗ -->
-      <use href="#stall" x="330" y="602"/>
-      <use href="#stall" x="570" y="602"/>
-      <g id="stall-lights"></g>
-
-      <!-- Tiệm bánh bên phải -->
-      <g transform="translate(1140 602)">
-        <rect x="0" y="-300" width="360" height="300" fill="#f5e7d0"/>
-        <rect x="0" y="-300" width="360" height="22" fill="#e2cba6"/>
-        <rect x="-18" y="-326" width="396" height="34" rx="14" fill="#fff"/>
-        <path d="M-10 -296 Q10 -282 30 -294 Q60 -278 90 -294 Q130 -280 170 -294 Q210 -280 250 -294 Q290 -280 330 -294 Q356 -282 372 -296 Z" fill="#fff"/>
-        <path d="M-6 -286 Q40 -262 90 -284 Q140 -262 190 -284 Q240 -262 290 -284 Q330 -264 366 -286" fill="none" stroke="#2f8a57" stroke-width="9" stroke-linecap="round"/>
-        <g fill="#e04a55"><circle cx="40" cy="-274" r="5"/><circle cx="140" cy="-274" r="5"/><circle cx="240" cy="-274" r="5"/><circle cx="330" cy="-276" r="5"/></g>
-        <circle cx="180" cy="-228" r="34" fill="#c98a55"/>
-        <circle cx="180" cy="-228" r="27" fill="#f5e7d0"/>
-        <path d="M168 -216 Q166 -240 180 -244 Q194 -240 192 -216 Z M164 -216 H196 V-212 H164 Z" fill="#e0a92e"/>
-        <circle cx="180" cy="-209" r="4" fill="#e0a92e"/>
-        <rect x="26" y="-176" width="160" height="112" rx="10" fill="#b07a4a"/>
-        <rect x="34" y="-168" width="144" height="96" rx="6" fill="url(#g-window)"/>
-        <path d="M106 -168 V-72 M34 -120 H178" stroke="#b07a4a" stroke-width="6"/>
-        <path d="M20 -196 H192 V-176 Q180 -164 169 -176 Q157 -164 146 -176 Q134 -164 123 -176 Q111 -164 100 -176 Q88 -164 77 -176 Q65 -164 54 -176 Q42 -164 31 -176 Q25 -168 20 -176 Z" fill="#e04a55"/>
-        <path d="M43 -196 H66 V-176 H43 Z M89 -196 H112 V-176 H89 Z M135 -196 H158 V-176 H135 Z" fill="#fff"/>
-        <path d="M228 0 V-150 Q228 -196 274 -196 Q320 -196 320 -150 V0 Z" fill="#3f8f6f"/>
-        <path d="M240 0 V-148 Q240 -184 274 -184 Q308 -184 308 -148 V0 Z" fill="#4aa37f"/>
-        <circle cx="296" cy="-80" r="5" fill="#ffd166"/>
-        <use href="#wreath" transform="translate(274 -140) scale(.55)"/>
-        <path d="M-10 0 Q40 -26 90 -8 Q140 -22 200 -6 Q260 -20 370 0 Z" fill="#fff"/>
-      </g>
-
-      <!-- Cột đèn -->
-      <g class="lamp" transform="translate(300 640)">
-        <circle cy="-250" r="80" fill="url(#g-glow)" class="glow"/>
-        <rect x="-6" y="-230" width="12" height="230" rx="6" fill="#2f4f6b"/>
-        <rect x="-20" y="-14" width="40" height="16" rx="6" fill="#2f4f6b"/>
-        <path d="M-20 -232 H20 L14 -276 H-14 Z" fill="#ffe7a6" stroke="#2f4f6b" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M-24 -278 H24 L0 -298 Z" fill="#2f4f6b"/>
-        <path d="M-26 -280 Q0 -306 26 -280 Q12 -286 0 -282 Q-12 -286 -26 -280 Z" fill="#fff"/>
-      </g>
-      <g class="lamp" transform="translate(1550 640)">
-        <circle cy="-250" r="80" fill="url(#g-glow)" class="glow"/>
-        <rect x="-6" y="-230" width="12" height="230" rx="6" fill="#2f4f6b"/>
-        <rect x="-20" y="-14" width="40" height="16" rx="6" fill="#2f4f6b"/>
-        <path d="M-20 -232 H20 L14 -276 H-14 Z" fill="#ffe7a6" stroke="#2f4f6b" stroke-width="5" stroke-linejoin="round"/>
-        <path d="M-24 -278 H24 L0 -298 Z" fill="#2f4f6b"/>
-        <path d="M-26 -280 Q0 -306 26 -280 Q12 -286 0 -282 Q-12 -286 -26 -280 Z" fill="#fff"/>
-      </g>
-    </g>
-
-    <!-- Lớp gần -->
-    <g class="layer layer-near">
-      <g id="fence"></g>
-      <path d="M0 650 Q400 628 800 646 T1600 640 V900 H0 Z" fill="#fff"/>
-      <ellipse cx="120" cy="900" rx="330" ry="90" fill="#e7eef9"/>
-      <ellipse cx="1530" cy="905" rx="300" ry="80" fill="#e7eef9"/>
-      <ellipse cx="800" cy="760" rx="420" ry="40" fill="#f2f6fc"/>
-
-      <!-- Người tuyết -->
-      <g transform="translate(160 700)">
-        <ellipse cy="4" rx="78" ry="14" fill="#d5e0f0"/>
-        <circle cy="-66" r="72" fill="#fff"/>
-        <circle cy="-168" r="52" fill="#fff"/>
-        <circle cy="-250" r="40" fill="#fff"/>
-        <path d="M-40 -168 Q-50 -210 -40 -214 M40 -168 Q90 -200 108 -230 M94 -212 l18 -4" stroke="#7a4a2b" stroke-width="6" fill="none" stroke-linecap="round"/>
-        <path d="M-46 -210 Q0 -186 46 -210 L48 -196 Q0 -170 -48 -196 Z" fill="#e04a55"/>
-        <path d="M16 -196 l10 46 l-18 4 l-6 -46 Z" fill="#e04a55"/>
-        <circle cx="-13" cy="-258" r="5" fill="#2b2f45"/><circle cx="13" cy="-258" r="5" fill="#2b2f45"/>
-        <path d="M0 -248 L30 -242 L0 -238 Z" fill="#f39a3c"/>
-        <circle cx="-22" cy="-242" r="6" fill="#ffb3c0" opacity=".7"/><circle cx="22" cy="-242" r="6" fill="#ffb3c0" opacity=".7"/>
-        <circle cy="-174" r="6" fill="#2b2f45"/><circle cy="-150" r="6" fill="#2b2f45"/><circle cy="-80" r="7" fill="#2b2f45"/>
-        <path d="M-34 -284 Q0 -320 34 -284 Z" fill="#3d7fd0"/>
-        <rect x="-38" y="-290" width="76" height="12" rx="6" fill="#fff"/>
-        <circle cy="-312" r="9" fill="#fff"/>
-      </g>
-
-      <!-- Đống quà dưới gốc cây -->
-      <g transform="translate(1100 680)">
-        <rect x="-40" y="-46" width="56" height="46" rx="6" fill="#e04a55"/><rect x="-16" y="-46" width="8" height="46" fill="#ffd166"/>
-        <rect x="20" y="-34" width="44" height="34" rx="6" fill="#6c8fe0"/><rect x="38" y="-34" width="8" height="34" fill="#fff"/>
-        <rect x="-10" y="-70" width="38" height="26" rx="5" fill="#4fb276"/><rect x="5" y="-70" width="7" height="26" fill="#e04a55"/>
-      </g>
-    </g>
-  </svg>
-
+  <!-- Nền: ảnh chụp thị trấn trong game -->
+  <div id="bg" aria-hidden="true"><img src="assets/bg/town.jpg" alt=""></div>
   <canvas id="snow" aria-hidden="true"></canvas>
   <div id="dim" aria-hidden="true"></div>
   <div id="veil" aria-hidden="true"></div>
 
-  <!-- ===== Sân khấu 16:9 ===== -->
+  <!-- Sân khấu 16:9 -->
   <main id="stage">
 
-    <!-- Nhân vật Pin -->
-    <div id="pin" class="pin" data-pose="idle" aria-hidden="true">
-      <div class="pin-move">
-        <svg class="pin-svg" viewBox="0 0 200 240">
-          <ellipse class="pin-shadow" cx="100" cy="232" rx="62" ry="8" fill="#8fa6c6" opacity=".35"/>
-          <g class="pin-feet" fill="#f39a3c">
-            <ellipse cx="72" cy="224" rx="22" ry="10"/>
-            <ellipse cx="128" cy="224" rx="22" ry="10"/>
-          </g>
-          <ellipse cx="100" cy="160" rx="64" ry="68" fill="#2f3e66"/>
-          <ellipse cx="100" cy="170" rx="46" ry="54" fill="#fffdf7"/>
-          <ellipse cx="86" cy="150" rx="12" ry="20" fill="#fff" opacity=".7"/>
-          <g class="wing wing-l"><path d="M46 118 C16 138 10 178 26 198 C38 192 48 172 54 148 Z" fill="#2a375c"/></g>
-          <g class="wing wing-r"><path d="M154 118 C184 138 190 178 174 198 C162 192 152 172 146 148 Z" fill="#2a375c"/></g>
-          <g class="pin-scarf">
-            <path d="M50 110 Q100 132 150 110 L152 126 Q100 150 48 126 Z" fill="#2e9e6a"/>
-            <path d="M66 117 L70 133 M86 122 L88 139 M114 122 L112 139 M134 117 L130 133" stroke="#f6f1e4" stroke-width="5"/>
-            <path class="scarf-tail" d="M118 130 L136 172 L120 178 L108 134 Z" fill="#2e9e6a"/>
-            <path d="M126 168 L136 172 L120 178 L117 172 Z" fill="#f6f1e4"/>
-          </g>
-          <g class="pin-head">
-            <circle cx="100" cy="80" r="58" fill="#2f3e66"/>
-            <path d="M100 64 C82 40 50 54 56 88 C60 114 82 126 100 126 C118 126 140 114 144 88 C150 54 118 40 100 64 Z" fill="#fffdf7"/>
-            <g class="pin-eyes">
-              <ellipse cx="80" cy="88" rx="7.5" ry="9.5" fill="#1d2233"/>
-              <ellipse cx="120" cy="88" rx="7.5" ry="9.5" fill="#1d2233"/>
-              <circle cx="82.5" cy="84" r="3" fill="#fff"/><circle cx="122.5" cy="84" r="3" fill="#fff"/>
+    <!-- Nhân vật (sprite sheet tách từ clip) -->
+    <div id="hero" class="hero" aria-hidden="true">
+      <div class="hero-shadow"></div>
+      <div class="hero-sprite" id="hero-sprite" data-anim="idle"></div>
+      <div class="hand-slot">
+        <div id="envelope" class="envelope" role="button" aria-label="Mở thiệp">
+          <svg viewBox="0 0 120 84" overflow="visible">
+            <rect y="6" width="120" height="78" rx="10" fill="#d9523a"/>
+            <path class="env-flap-open" d="M0 14 L60 -28 L120 14 Z" fill="#c9462f" stroke="#c9462f" stroke-width="4" stroke-linejoin="round"/>
+            <g class="env-paper">
+              <rect x="10" y="10" width="100" height="66" rx="6" fill="#fff8e8"/>
+              <path d="M24 26 H96 M24 37 H84 M24 48 H90" stroke="#f0d9a8" stroke-width="4" stroke-linecap="round"/>
             </g>
-            <g class="pin-eyes-happy" fill="none" stroke="#1d2233" stroke-width="4.5" stroke-linecap="round">
-              <path d="M71 91 Q80 79 89 91"/><path d="M111 91 Q120 79 129 91"/>
+            <path d="M0 30 L60 60 L120 30 V74 Q120 84 110 84 H10 Q0 84 0 74 Z" fill="#ee6248"/>
+            <path d="M6 33 L60 60 L114 33" fill="none" stroke="#ff8a6c" stroke-width="3" stroke-linecap="round"/>
+            <g class="env-flap-closed">
+              <path d="M2 10 L60 52 L118 10 Q118 6 110 6 H10 Q2 6 2 10 Z" fill="#f47a5e" stroke="#e3684b" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="60" cy="44" r="11" fill="#f6b83b" stroke="#e09a1c" stroke-width="2.5"/>
+              <path d="M60 37 l2.2 4.6 5 .6 -3.7 3.4 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.4 5 -.6z" fill="#fff6d8"/>
             </g>
-            <ellipse cx="66" cy="104" rx="9" ry="5.5" fill="#ff9eae" opacity=".75"/>
-            <ellipse cx="134" cy="104" rx="9" ry="5.5" fill="#ff9eae" opacity=".75"/>
-            <path d="M91 100 Q100 94 109 100 Q100 113 91 100 Z" fill="#f39a3c"/>
-            <g class="pin-hat">
-              <path d="M48 44 Q100 -16 152 44 Z" fill="#d8434e"/>
-              <path class="hat-tip" d="M112 6 Q160 0 174 46 L160 52 Q152 26 124 24 Z" fill="#d8434e"/>
-              <rect x="42" y="34" width="116" height="20" rx="10" fill="#fff"/>
-              <circle class="hat-pom" cx="169" cy="56" r="11" fill="#fff"/>
-            </g>
-          </g>
-        </svg>
-
-        <!-- Vị trí "tay" để cầm đồ vật -->
-        <div class="hand-slot">
-          <div id="envelope" class="envelope" role="button" aria-label="Mở thiệp">
-            <svg viewBox="0 0 120 84" overflow="visible">
-              <rect y="6" width="120" height="78" rx="7" fill="#c8384a"/>
-              <path class="env-flap-open" d="M0 12 L60 -30 L120 12 Z" fill="#b52f40"/>
-              <g class="env-paper">
-                <rect x="10" y="10" width="100" height="66" rx="4" fill="#fffaf0"/>
-                <path d="M24 26 H96 M24 36 H84 M24 46 H90" stroke="#e8c9a0" stroke-width="3" stroke-linecap="round"/>
-              </g>
-              <path d="M0 30 L60 60 L120 30 V77 Q120 84 113 84 H7 Q0 84 0 77 Z" fill="#e25563"/>
-              <path d="M0 30 L60 60 L120 30" fill="none" stroke="#c8384a" stroke-width="2"/>
-              <g class="env-flap-closed">
-                <path d="M2 8 L60 50 L118 8 Q118 6 113 6 H7 Q2 6 2 8 Z" fill="#d4404f"/>
-                <path d="M60 37 C52 30 46 40 60 50 C74 40 68 30 60 37 Z" fill="#f2c14e" stroke="#d9a332" stroke-width="2"/>
-              </g>
-            </svg>
-          </div>
-          <div id="sack" class="sack" aria-hidden="true">
-            <svg viewBox="0 0 120 120">
-              <path d="M30 40 Q4 70 14 98 Q22 118 60 118 Q98 118 106 98 Q116 70 90 40 Z" fill="#c8384a"/>
-              <path d="M30 40 Q20 70 26 96" stroke="#e25563" stroke-width="7" fill="none" stroke-linecap="round" opacity=".6"/>
-              <path d="M36 42 Q60 50 84 42 L92 26 Q60 34 28 26 Z" fill="#b52f40"/>
-              <path d="M28 26 Q40 6 60 14 Q80 6 92 26 Q60 36 28 26 Z" fill="#e25563"/>
-              <path d="M34 42 Q60 52 86 42" stroke="#f2c14e" stroke-width="6" fill="none" stroke-linecap="round"/>
-              <circle cx="60" cy="48" r="6" fill="#f2c14e"/>
-              <path d="M44 74 l4 -9 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4 Z" fill="#fff" opacity=".85"/>
-            </svg>
-          </div>
+          </svg>
+        </div>
+        <div id="sack" class="sack" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <path d="M30 42 Q2 72 14 100 Q22 118 60 118 Q98 118 106 100 Q118 72 90 42 Z" fill="#3fa7a9"/>
+            <path d="M28 52 Q14 76 24 98" stroke="#6cc6c6" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <path d="M36 44 Q60 52 84 44 L92 26 Q60 36 28 26 Z" fill="#2f8f91"/>
+            <path d="M28 26 Q40 6 60 14 Q80 6 92 26 Q60 38 28 26 Z" fill="#4fbcbd"/>
+            <path d="M33 44 Q60 55 87 44" stroke="#f6b83b" stroke-width="7" fill="none" stroke-linecap="round"/>
+            <circle cx="60" cy="50" r="7" fill="#f6b83b"/>
+            <path d="M48 78 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 Z" fill="#fff8e8"/>
+          </svg>
         </div>
       </div>
     </div>
 
-    <!-- Cảnh 0: cổng bắt đầu -->
+    <!-- Cảnh 0: cổng -->
     <section id="gate" class="gate">
-      <p class="gate-sub">✦ Một tấm thiệp nhỏ ✦</p>
-      <h1 class="gate-title">Giáng Sinh An Lành</h1>
+      <p class="gate-chip">✦ Thiệp Giáng Sinh ✦</p>
+      <h1 class="gate-title">Giáng Sinh<br>An Lành</h1>
       <p class="gate-year">2026</p>
-      <button id="btn-start" class="btn btn-primary">Chạm để bắt đầu 🎄</button>
+      <button id="btn-start" class="btn btn-primary"></button>
     </section>
 
-    <!-- Gợi ý chạm + CTA -->
     <div id="hint" class="hint"></div>
     <button id="cta" class="btn btn-primary cta"></button>
 
-    <!-- Thiệp lớn -->
-    <article id="letter" class="letter" aria-live="polite">
-      <div class="letter-paper">
-        <svg class="holly holly-tl" viewBox="0 0 100 70" aria-hidden="true">
-          <path d="M10 40 C20 20 40 18 50 34 C44 24 54 14 62 20 C56 30 60 40 50 36 C40 48 22 50 10 40 Z" fill="#2f8a57"/>
-          <path d="M50 34 C64 14 84 12 94 26 C84 22 80 32 86 40 C74 48 58 46 50 34 Z" fill="#3d9e68"/>
-          <path d="M14 40 Q32 38 50 34 Q70 30 90 28" stroke="#24704a" stroke-width="1.5" fill="none"/>
-          <circle cx="48" cy="42" r="7" fill="#d8434e"/><circle cx="58" cy="46" r="6" fill="#e25563"/><circle cx="52" cy="52" r="5.5" fill="#c8384a"/>
-          <circle cx="46" cy="40" r="2" fill="#fff" opacity=".7"/>
-        </svg>
-        <svg class="holly holly-br" viewBox="0 0 100 70" aria-hidden="true">
-          <path d="M10 40 C20 20 40 18 50 34 C44 24 54 14 62 20 C56 30 60 40 50 36 C40 48 22 50 10 40 Z" fill="#2f8a57"/>
-          <path d="M50 34 C64 14 84 12 94 26 C84 22 80 32 86 40 C74 48 58 46 50 34 Z" fill="#3d9e68"/>
-          <circle cx="48" cy="42" r="7" fill="#d8434e"/><circle cx="58" cy="46" r="6" fill="#e25563"/><circle cx="52" cy="52" r="5.5" fill="#c8384a"/>
-        </svg>
-        <div class="letter-watermark" aria-hidden="true">❄</div>
-        <header class="letter-head">
-          <h2 class="letter-title" id="letter-title"></h2>
-          <div class="letter-divider" aria-hidden="true"><span></span>❄<span></span></div>
-        </header>
+    <!-- Thiệp -->
+    <article id="letter" class="panel letter" aria-live="polite">
+      <header class="panel-head">
+        <span class="panel-star" aria-hidden="true">★</span>
+        <h2 id="letter-title"></h2>
+        <span class="panel-star" aria-hidden="true">★</span>
+      </header>
+      <div class="panel-body">
         <p class="letter-to" id="letter-to"></p>
         <div class="letter-body" id="letter-body"></div>
         <p class="letter-sign" id="letter-sign"></p>
         <button id="btn-surprise" class="btn btn-primary btn-small letter-cta"></button>
       </div>
+      <div class="sticker sticker-snow" aria-hidden="true">❄</div>
     </article>
 
     <!-- Hộp quà -->
@@ -329,17 +91,17 @@
       <div class="gift-hint" id="gift-hint"></div>
       <div class="gift-bounce">
         <svg viewBox="0 0 120 130" overflow="visible">
-          <ellipse cx="60" cy="126" rx="48" ry="6" fill="#8fa6c6" opacity=".35"/>
-          <rect x="14" y="58" width="92" height="66" rx="8" fill="#3f9e74"/>
-          <rect x="14" y="58" width="92" height="12" fill="#348a63"/>
-          <rect x="52" y="58" width="16" height="66" fill="#e04a55"/>
+          <ellipse cx="60" cy="126" rx="46" ry="6" fill="#000" opacity=".15"/>
+          <rect x="14" y="58" width="92" height="66" rx="10" fill="#3fa7a9"/>
+          <rect x="14" y="58" width="92" height="12" fill="#2f8f91"/>
+          <rect x="22" y="76" width="10" height="40" rx="5" fill="#6cc6c6" opacity=".7"/>
+          <rect x="51" y="58" width="18" height="66" fill="#f6b83b"/>
           <g class="gift-lid">
-            <rect x="6" y="40" width="108" height="24" rx="8" fill="#4fb585"/>
-            <rect x="50" y="40" width="20" height="24" fill="#e04a55"/>
-            <path d="M60 40 C40 10 18 22 30 36 C36 42 50 42 60 40 Z" fill="#e04a55"/>
-            <path d="M60 40 C80 10 102 22 90 36 C84 42 70 42 60 40 Z" fill="#e04a55"/>
-            <path d="M60 40 C46 22 32 26 36 34 M60 40 C74 22 88 26 84 34" stroke="#b8323d" stroke-width="2.5" fill="none"/>
-            <circle cx="60" cy="38" r="8" fill="#c23744"/>
+            <rect x="6" y="40" width="108" height="24" rx="9" fill="#4fbcbd"/>
+            <rect x="49" y="40" width="22" height="24" fill="#f6b83b"/>
+            <path d="M60 40 C40 8 16 22 30 36 C36 42 50 42 60 40 Z" fill="#ee6248"/>
+            <path d="M60 40 C80 8 104 22 90 36 C84 42 70 42 60 40 Z" fill="#ee6248"/>
+            <circle cx="60" cy="38" r="8" fill="#d9523a"/>
           </g>
         </svg>
       </div>
@@ -347,15 +109,19 @@
     </div>
 
     <!-- Thẻ kết quả -->
-    <article id="result" class="result">
-      <div class="result-paper">
-        <h2 class="result-title" id="result-title"></h2>
+    <article id="result" class="panel result">
+      <header class="panel-head">
+        <span class="panel-star" aria-hidden="true">★</span>
+        <h2 id="result-title"></h2>
+        <span class="panel-star" aria-hidden="true">★</span>
+      </header>
+      <div class="panel-body result-body">
         <p class="result-sub" id="result-sub"></p>
         <div class="result-row">
           <div class="qr" id="qr"></div>
           <div class="result-actions">
             <a id="btn-open-link" class="btn btn-primary" href="#"></a>
-            <button id="btn-replay" class="btn btn-ghost"></button>
+            <button id="btn-replay" class="btn btn-secondary"></button>
           </div>
         </div>
         <p class="result-note" id="result-note"></p>
@@ -363,22 +129,19 @@
     </article>
   </main>
 
-  <!-- Nút âm thanh -->
   <button id="audio-toggle" class="audio-toggle" aria-label="Tắt nhạc">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
-      <path class="wave-on" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
-      <path class="wave-off" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path class="wave-on" d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path class="wave-off" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
     </svg>
   </button>
 
-  <!-- Màn hình loading -->
   <div id="loading">
-    <div class="loading-flake">❄</div>
+    <div class="loading-bar"><span id="loading-fill"></span></div>
     <p>Đang chuẩn bị thiệp…</p>
   </div>
 
-  <!-- Thông báo xoay ngang -->
   <div id="rotate">
     <div class="rotate-phone"></div>
     <p>Xoay ngang điện thoại để xem nhé</p>
