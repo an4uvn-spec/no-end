@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Merry Christmas 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Landscape warning -->
+  <div id="landscape-warning">
+    <div class="landscape-msg">Xoay ngang dien thoai de xem nhe 📱</div>
+  </div>
+
+  <!-- Loading screen -->
+  <div id="loading-screen">
+    <div class="loader-content">
+      <div class="loader-spinner"></div>
+      <p>Dang chuan bi...</p>
+    </div>
+  </div>
+
+  <!-- Background layer -->
+  <div id="bg-layer">
+    <div id="bg-city"></div>
+  </div>
+
+  <!-- Snow canvas -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Character layer (extracted from bg at runtime) -->
+  <div id="character-layer">
+    <canvas id="character-canvas"></canvas>
+  </div>
+
+  <!-- Scene overlays -->
+  <div id="scene-container">
+
+    <!-- Scene 0: Start gate -->
+    <div id="scene-0" class="scene active">
+      <div class="start-gate">
+        <div class="start-title">Merry Christmas 2026</div>
+        <button id="btn-start" class="cta-btn">Cham de bat dau 🎄</button>
+      </div>
+    </div>
+
+    <!-- Scene 1: Greeting -->
+    <div id="scene-1" class="scene">
+      <div class="scene-hint" id="hint-1">Cham de tiep tuc</div>
+    </div>
+
+    <!-- Scene 2: Falling card -->
+    <div id="scene-2" class="scene">
+      <div id="falling-card" class="falling-card">
+        <div class="card-envelope">💌</div>
+      </div>
+      <button id="btn-open-card" class="cta-btn cta-bottom hidden">Mo thiep nhe? 💌</button>
+    </div>
+
+    <!-- Scene 3: Message -->
+    <div id="scene-3" class="scene">
+      <div id="card-display" class="card-display">
+        <div class="card-inner">
+          <div id="typewriter-text" class="typewriter-text"></div>
+        </div>
+      </div>
+      <button id="btn-surprise" class="cta-btn cta-bottom hidden">Con mot bat ngo nua 🎁</button>
+    </div>
+
+    <!-- Scene 4: Gift -->
+    <div id="scene-4" class="scene">
+      <div id="gift-area" class="gift-area">
+        <div id="gift-box" class="gift-box">
+          <div class="gift-top">🎁</div>
+          <div class="gift-body"></div>
+        </div>
+        <div class="gift-hint" id="gift-hint">Cham vao hop qua</div>
+      </div>
+      <div id="result-card" class="result-card hidden">
+        <div class="result-inner">
+          <h2 class="result-title">🎄 Qua cho ban! 🎄</h2>
+          <div id="qr-container" class="qr-container"></div>
+          <a id="btn-open-link" class="cta-btn cta-primary" href="#" target="_self">Mo ngay</a>
+          <button id="btn-replay" class="cta-btn cta-secondary">Xem lai tu dau</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio toggle -->
+  <button id="audio-toggle" class="audio-toggle" aria-label="Toggle music">
+    <span class="audio-icon" id="audio-icon">🔊</span>
+  </button>
+
+  <!-- Overlay for scene 3 -->
+  <div id="scene-overlay" class="scene-overlay hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
