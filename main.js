@@ -1,452 +1,513 @@
-/* ===== CONTENT — edit all text here ===== */
+/* =====================================================
+   NỘI DUNG — sửa toàn bộ chữ tại đây
+   ===================================================== */
 const CONTENT = {
-  recipientParam: 'to',
-  defaultRecipient: 'ban',
-  greeting: 'Merry Christmas 2026',
-  startBtn: 'Cham de bat dau 🎄',
-  ctaOpenCard: 'Mo thiep nhe? 💌',
-  ctaSurprise: 'Con mot bat ngo nua 🎁',
-  ctaTapGift: 'Cham vao hop qua',
+  recipientParam: 'to',          // ?to=Tên → "Gửi Tên,"
+  defaultRecipient: 'bạn',
+  startBtn: 'Chạm để bắt đầu 🎄',
+  hintContinue: 'Chạm để tiếp tục',
+  ctaOpenCard: 'Mở thiệp nhé? 💌',
+  ctaSurprise: 'Còn một bất ngờ nữa 🎁',
+  ctaTapGift: 'Chạm vào hộp quà',
+
+  letterTitle: 'Merry Christmas',
+  letterTo: 'Gửi {name},',
   lines: [
-    'Giu mua dong nhon nhip nay,',
-    'chuc {name} mot mua Giang Sinh that am ap,',
-    'tran ngap niem vui va tieng cuoi.',
+    'Giữa mùa đông lấp lánh ánh đèn,',
+    'chúc {name} một mùa Giáng Sinh thật ấm áp,',
+    'tràn ngập niềm vui và tiếng cười.',
     '',
-    'Mong rang nam moi se mang den',
-    'thiet nhieu dieu tuyet voi nhe! 🎄✨',
+    'Mong năm mới mang đến cho {name}',
+    'thật nhiều điều tuyệt vời nhé! 🎄✨',
   ],
-  signature: '— Voi yeu thuong 💝',
-  resultTitle: '🎄 Qua cho {name}! 🎄',
-  openBtn: 'Mo ngay',
-  replayBtn: 'Xem lai tu dau',
+  signature: '— Với yêu thương 💝',
+
+  resultTitle: 'Quà cho {name}!',
+  resultSub: 'Một món quà nhỏ đang chờ bạn mở',
+  openBtn: 'Mở ngay ✨',
+  replayBtn: 'Xem lại từ đầu',
+  resultNote: 'Hoặc chụp màn hình mã QR để mở sau',
   finalLink: 'https://example.com',
 };
 
-/* Character crop bounds as fraction of original image (1920x1079) */
-const CHAR_BOUNDS = { x: 0.32, y: 0.30, w: 0.27, h: 0.68 };
-const IMG_W = 1920;
-const IMG_H = 1079;
+/* ===================================================== */
 
-/* ===== STATE ===== */
-let currentScene = -1;
-let bgMusic = null;
-let isMuted = false;
-let snowAnimId = null;
-let recipientName = '';
-let bgImage = null;
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (s) => document.querySelector(s);
 
-/* ===== DOM REFS ===== */
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
 const els = {};
+let scene = -1;
+let music = null;
+let muted = false;
+let recipient = CONTENT.defaultRecipient;
+let timers = [];
+let busy = false;
 
-function cacheDom() {
-  els.loading = $('#loading-screen');
-  els.bgCity = $('#bg-city');
-  els.snowCanvas = $('#snow-canvas');
-  els.charLayer = $('#character-layer');
-  els.charCanvas = $('#character-canvas');
-  els.audioToggle = $('#audio-toggle');
-  els.audioIcon = $('#audio-icon');
-  els.sceneOverlay = $('#scene-overlay');
-  els.scenes = $$('.scene');
-  els.btnStart = $('#btn-start');
-  els.fallingCard = $('#falling-card');
-  els.btnOpenCard = $('#btn-open-card');
-  els.cardDisplay = $('#card-display');
-  els.typewriterText = $('#typewriter-text');
-  els.btnSurprise = $('#btn-surprise');
-  els.giftBox = $('#gift-box');
-  els.giftHint = $('#gift-hint');
-  els.giftArea = $('#gift-area');
-  els.resultCard = $('#result-card');
-  els.qrContainer = $('#qr-container');
-  els.btnOpenLink = $('#btn-open-link');
-  els.btnReplay = $('#btn-replay');
+function later(fn, ms) {
+  const id = setTimeout(fn, reduced ? Math.min(ms, 400) : ms);
+  timers.push(id);
+  return id;
 }
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+const fill = (s) => s.replace(/\{name\}/g, recipient);
 
-/* ===== INIT ===== */
+/* ===== Khởi động ===== */
+document.addEventListener('DOMContentLoaded', init);
+
 function init() {
-  cacheDom();
-  parseRecipient();
-  preloadAssets().then(() => {
-    els.loading.classList.add('done');
-    goToScene(0);
+  Object.assign(els, {
+    body: document.body,
+    veil: $('#veil'), dim: $('#dim'), loading: $('#loading'),
+    pin: $('#pin'), envelope: $('#envelope'), sack: $('#sack'),
+    hint: $('#hint'), cta: $('#cta'),
+    letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
+    letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
+    gift: $('#gift'), giftHint: $('#gift-hint'), sparkles: $('#gift .sparkles'),
+    result: $('#result'), qr: $('#qr'),
+    btnStart: $('#btn-start'), btnOpen: $('#btn-open-link'), btnReplay: $('#btn-replay'),
+    audio: $('#audio-toggle'), stage: $('#stage'),
   });
+
+  readRecipient();
+  fillTexts();
+  buildScenery();
+  buildSparkles();
   bindEvents();
-  window.addEventListener('resize', positionCharacter);
+
+  const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+  const minWait = new Promise((r) => setTimeout(r, 700));
+  Promise.race([Promise.all([fontsReady, minWait]), new Promise((r) => setTimeout(r, 4000))])
+    .then(() => {
+      els.loading.classList.add('done');
+      goTo(0);
+    });
 }
 
-function parseRecipient() {
-  const params = new URLSearchParams(window.location.search);
-  const raw = params.get(CONTENT.recipientParam);
-  if (raw) {
-    const el = document.createElement('span');
-    el.textContent = raw;
-    recipientName = el.textContent.slice(0, 30);
-  } else {
-    recipientName = CONTENT.defaultRecipient;
-  }
+function readRecipient() {
+  const raw = new URLSearchParams(location.search).get(CONTENT.recipientParam);
+  if (raw && raw.trim()) recipient = raw.trim().slice(0, 30);
 }
 
-function fillTemplate(str) {
-  return str.replace(/\{name\}/g, recipientName);
-}
+/* Mọi chữ đưa vào DOM qua textContent → đã được escape */
+function fillTexts() {
+  els.btnStart.textContent = CONTENT.startBtn;
+  $('#letter-title').textContent = CONTENT.letterTitle;
+  els.letterTo.textContent = fill(CONTENT.letterTo);
+  els.letterSign.textContent = fill(CONTENT.signature);
+  els.btnSurprise.textContent = CONTENT.ctaSurprise;
+  els.giftHint.textContent = CONTENT.ctaTapGift;
+  $('#result-title').textContent = fill(CONTENT.resultTitle);
+  $('#result-sub').textContent = fill(CONTENT.resultSub);
+  $('#result-note').textContent = CONTENT.resultNote;
+  els.btnOpen.textContent = CONTENT.openBtn;
+  els.btnOpen.href = CONTENT.finalLink;
+  els.btnReplay.textContent = CONTENT.replayBtn;
 
-/* ===== ASSET PRELOAD ===== */
-function preloadAssets() {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      bgImage = img;
-      els.bgCity.classList.add('city-loaded');
-      extractCharacter();
-      resolve();
-    };
-    img.onerror = () => resolve();
-    img.src = 'assets/bg/city.jpg';
+  els.letterBody.innerHTML = '';
+  CONTENT.lines.forEach((t) => {
+    const d = document.createElement('div');
+    d.className = 'line' + (t ? '' : ' blank');
+    d.textContent = fill(t);
+    els.letterBody.appendChild(d);
   });
 }
 
-/* ===== CHARACTER EXTRACTION ===== */
-function extractCharacter() {
-  if (!bgImage) return;
-
-  const sx = Math.round(CHAR_BOUNDS.x * IMG_W);
-  const sy = Math.round(CHAR_BOUNDS.y * IMG_H);
-  const sw = Math.round(CHAR_BOUNDS.w * IMG_W);
-  const sh = Math.round(CHAR_BOUNDS.h * IMG_H);
-
-  const canvas = els.charCanvas;
-  canvas.width = sw;
-  canvas.height = sh;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(bgImage, sx, sy, sw, sh, 0, 0, sw, sh);
-
-  positionCharacter();
+/* ===== Chi tiết lặp lại của nền (sinh bằng JS cho gọn) ===== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
 }
 
-function positionCharacter() {
-  if (!bgImage) return;
-
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-
-  const scaleW = vw / IMG_W;
-  const scaleH = vh / IMG_H;
-  const scale = Math.max(scaleW, scaleH);
-
-  const dispW = IMG_W * scale;
-  const dispH = IMG_H * scale;
-
-  const offsetX = (vw - dispW) / 2;
-  const offsetY = vh - dispH;
-
-  const charX = offsetX + CHAR_BOUNDS.x * IMG_W * scale;
-  const charY = offsetY + CHAR_BOUNDS.y * IMG_H * scale;
-  const charW = CHAR_BOUNDS.w * IMG_W * scale;
-  const charH = CHAR_BOUNDS.h * IMG_H * scale;
-
-  const layer = els.charLayer;
-  layer.style.left = charX + 'px';
-  layer.style.top = charY + 'px';
-  layer.style.width = charW + 'px';
-  layer.style.height = charH + 'px';
-}
-
-/* ===== CHARACTER ANIMATION ===== */
-const ANIM_CLASSES = ['anim-enter', 'anim-idle', 'anim-wave', 'anim-look-up', 'anim-nod', 'anim-excited'];
-
-function setCharAnim(animClass) {
-  const layer = els.charLayer;
-  ANIM_CLASSES.forEach((c) => layer.classList.remove(c));
-  void layer.offsetHeight;
-  if (animClass) {
-    layer.classList.add(animClass);
+function buildScenery() {
+  // Rừng thông xa
+  const pines = $('#far-pines');
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let x = -20; x < 1640; x += 46 + rnd() * 30) {
+    const s = 0.55 + rnd() * 0.5;
+    svgEl('use', { href: '#pine', transform: `translate(${x.toFixed(0)} ${(548 + rnd() * 14).toFixed(0)}) scale(${s.toFixed(2)})` }, pines);
   }
-}
 
-function showCharacter(animClass) {
-  els.charLayer.classList.add('visible');
-  if (animClass) setCharAnim(animClass);
-}
-
-function hideCharacter() {
-  els.charLayer.classList.remove('visible');
-  setCharAnim('');
-}
-
-/* ===== EVENTS ===== */
-function bindEvents() {
-  els.btnStart.addEventListener('click', onStart);
-  els.btnOpenCard.addEventListener('click', () => goToScene(3));
-  els.btnSurprise.addEventListener('click', () => goToScene(4));
-  els.giftBox.addEventListener('click', onGiftTap);
-  els.btnReplay.addEventListener('click', onReplay);
-  els.audioToggle.addEventListener('click', toggleMute);
-
-  document.addEventListener('visibilitychange', () => {
-    if (!bgMusic) return;
-    if (document.hidden) {
-      bgMusic.pause();
-    } else if (!isMuted && currentScene >= 1) {
-      bgMusic.play().catch(() => {});
+  // Trang trí cây thông lớn: quả châu + dây đèn
+  const deco = $('#tree-deco');
+  const colors = ['#e04a55', '#ffd166', '#6c8fe0', '#f28cc0', '#fff'];
+  const balls = [[-40, -280], [30, -300], [-70, -190], [60, -200], [0, -230], [-110, -90], [100, -100], [-30, -110], [50, -60], [-80, -50], [130, -50], [10, -160]];
+  balls.forEach(([x, y], i) => svgEl('circle', { cx: x, cy: y, r: 10, fill: colors[i % 4] }, deco));
+  const garlands = [[-60, -330, 60, -300], [-100, -230, 100, -200], [-140, -130, 140, -100], [-150, -60, 150, -20]];
+  garlands.forEach(([x1, y1, x2, y2], gi) => {
+    for (let t = 0; t <= 1.001; t += 0.125) {
+      const x = x1 + (x2 - x1) * t;
+      const y = y1 + (y2 - y1) * t + Math.sin(t * Math.PI) * 14;
+      const b = svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 4.5, fill: gi % 2 ? '#fff3b0' : '#ffd166', class: 'bulb' }, deco);
+      b.style.animationDelay = `${((t * 8 + gi) % 4) * 0.8}s`;
     }
   });
 
-  $('#scene-1').addEventListener('click', () => {
-    if (currentScene === 1) goToScene(2);
+  // Dây đèn dưới mái hai quầy
+  const lights = $('#stall-lights');
+  [330, 570].forEach((ox) => {
+    for (let i = 0; i <= 10; i++) {
+      const b = svgEl('circle', { cx: ox + i * 22, cy: 602 - 206 + Math.sin(i / 10 * Math.PI) * 8, r: 5, fill: colors[i % 4], class: 'bulb' }, lights);
+      b.style.animationDelay = `${(i % 4) * 0.8}s`;
+    }
   });
-}
 
-/* ===== AUDIO ===== */
-function initAudio() {
-  bgMusic = new Audio('assets/audio/bgm.mp3');
-  bgMusic.loop = true;
-  bgMusic.volume = 0.5;
-  bgMusic.play().catch(() => {});
-  els.audioToggle.classList.add('visible');
-}
-
-function toggleMute() {
-  isMuted = !isMuted;
-  if (bgMusic) bgMusic.muted = isMuted;
-  els.audioIcon.textContent = isMuted ? '🔇' : '🔊';
-}
-
-/* ===== SCENE TRANSITIONS ===== */
-function goToScene(n) {
-  els.scenes.forEach((s, i) => s.classList.toggle('active', i === n));
-  currentScene = n;
-
-  switch (n) {
-    case 0: enterScene0(); break;
-    case 1: enterScene1(); break;
-    case 2: enterScene2(); break;
-    case 3: enterScene3(); break;
-    case 4: enterScene4(); break;
+  // Hàng rào
+  const fence = $('#fence');
+  svgEl('rect', { x: 0, y: 590, width: 1600, height: 14, rx: 7, fill: '#3e9c95' }, fence);
+  svgEl('rect', { x: 0, y: 620, width: 1600, height: 14, rx: 7, fill: '#3e9c95' }, fence);
+  for (let x = 20; x < 1600; x += 110) {
+    svgEl('rect', { x, y: 568, width: 26, height: 82, rx: 7, fill: '#48b0a8' }, fence);
+    svgEl('ellipse', { cx: x + 13, cy: 569, rx: 16, ry: 7, fill: '#fff' }, fence);
   }
 }
 
-/* -- Scene 0: Start gate -- */
-function enterScene0() {
-  els.bgCity.classList.remove('clear');
-  hideCharacter();
+function buildSparkles() {
+  const cols = ['#ffd166', '#e04a55', '#6c8fe0', '#4fb276', '#f28cc0'];
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const r = 9 + (i % 3) * 3;
+    const s = document.createElement('i');
+    s.style.background = cols[i % cols.length];
+    s.style.setProperty('--dx', `${(Math.cos(a) * r).toFixed(1)}cqh`);
+    s.style.setProperty('--dy', `${(Math.sin(a) * r - 4).toFixed(1)}cqh`);
+    s.style.animationDelay = `${(i % 4) * 0.05}s`;
+    els.sparkles.appendChild(s);
+  }
 }
 
-function onStart() {
-  initAudio();
-  goToScene(1);
-}
+/* ===== Sự kiện ===== */
+function bindEvents() {
+  els.btnStart.addEventListener('click', onStart);
+  els.stage.addEventListener('click', onStageTap);
+  els.cta.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 2) goTo(3); });
+  els.envelope.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 2 && els.envelope.classList.contains('landed')) goTo(3); });
+  els.btnSurprise.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 3) goTo(4); });
+  els.gift.addEventListener('click', (e) => { e.stopPropagation(); onGiftTap(); });
+  els.btnReplay.addEventListener('click', (e) => { e.stopPropagation(); replay(); });
+  els.audio.addEventListener('click', toggleMute);
 
-/* -- Scene 1: Greeting — character pops in, waves, then idles -- */
-function enterScene1() {
-  els.bgCity.classList.add('clear');
-
-  setTimeout(() => showCharacter('anim-enter'), 600);
-
-  setTimeout(() => {
-    setCharAnim('anim-wave');
-    els.charLayer.classList.add('visible');
-  }, 1800);
-
-  setTimeout(() => {
-    setCharAnim('anim-idle');
-    els.charLayer.classList.add('visible');
-  }, 4500);
-}
-
-/* -- Scene 2: Falling card — character looks up at envelope -- */
-function enterScene2() {
-  startSnow();
-
-  setCharAnim('anim-look-up');
-  els.charLayer.classList.add('visible');
-
-  setTimeout(() => {
-    els.fallingCard.style.opacity = '1';
-    els.fallingCard.classList.add('falling');
-  }, 500);
-
-  setTimeout(() => {
-    setCharAnim('anim-idle');
-    els.charLayer.classList.add('visible');
-  }, 2000);
-
-  setTimeout(() => {
-    els.btnOpenCard.classList.remove('hidden');
-    els.btnOpenCard.style.animation = 'btn-glow 2s ease-in-out infinite';
-  }, 4200);
-}
-
-/* -- Scene 3: Card + typewriter — character nods along -- */
-function enterScene3() {
-  els.sceneOverlay.classList.remove('hidden');
-  els.sceneOverlay.classList.add('visible');
-
-  setCharAnim('anim-nod');
-  els.charLayer.classList.add('visible');
-
-  setTimeout(() => {
-    els.cardDisplay.classList.add('open');
-    typewriteLines();
-  }, 400);
-}
-
-function typewriteLines() {
-  els.typewriterText.innerHTML = '';
-  const lines = CONTENT.lines.map(fillTemplate);
-  const sig = fillTemplate(CONTENT.signature);
-
-  lines.forEach((line, i) => {
-    const div = document.createElement('div');
-    div.className = 'line';
-    div.textContent = line || ' ';
-    els.typewriterText.appendChild(div);
-    setTimeout(() => div.classList.add('visible'), 600 + i * 800);
+  document.addEventListener('visibilitychange', () => {
+    if (!music) return;
+    if (document.hidden) music.pause();
+    else if (!muted) music.play().catch(() => {});
   });
 
-  const sigDiv = document.createElement('div');
-  sigDiv.className = 'line signature';
-  sigDiv.textContent = sig;
-  els.typewriterText.appendChild(sigDiv);
-  setTimeout(() => sigDiv.classList.add('visible'), 600 + lines.length * 800 + 400);
-  setTimeout(() => els.btnSurprise.classList.remove('hidden'), 600 + (lines.length + 1) * 800 + 600);
+  window.addEventListener('resize', resizeSnow);
 }
 
-/* -- Scene 4: Gift — character bounces excitedly -- */
-function enterScene4() {
-  els.sceneOverlay.classList.remove('visible');
-  els.sceneOverlay.classList.add('hidden');
-  els.cardDisplay.classList.remove('open');
+function onStageTap() {
+  if (scene === 1 && els.hint.classList.contains('show')) goTo(2);
+}
 
-  setCharAnim('anim-excited');
-  els.charLayer.classList.add('visible');
+/* ===== Âm thanh ===== */
+function startMusic() {
+  if (!music) {
+    music = new Audio('assets/audio/bgm.mp3');
+    music.loop = true;
+    music.volume = 0.55;
+  }
+  music.muted = muted;
+  music.play().catch(() => {});
+  els.audio.classList.add('show');
+}
 
-  setTimeout(() => {
-    setCharAnim('anim-idle');
-    els.charLayer.classList.add('visible');
-  }, 3000);
+function toggleMute(e) {
+  e.stopPropagation();
+  muted = !muted;
+  if (music) {
+    music.muted = muted;
+    if (!muted && music.paused) music.play().catch(() => {});
+  }
+  els.audio.classList.toggle('muted', muted);
+  els.audio.setAttribute('aria-label', muted ? 'Bật nhạc' : 'Tắt nhạc');
+}
+
+/* ===== State machine ===== */
+function goTo(n) {
+  scene = n;
+  els.body.dataset.scene = String(n);
+  ({ 0: enter0, 1: enter1, 2: enter2, 3: enter3, 4: enter4 })[n]();
+}
+
+function setPose(p) { els.pin.dataset.pose = p; }
+function show(el, on = true) { el.classList.toggle('show', on); }
+
+/* Cảnh 0 — Cổng */
+function enter0() {
+  els.veil.classList.remove('off');
+}
+
+function onStart(e) {
+  e.stopPropagation();
+  startMusic();              // phải nằm trong handler chạm (iOS)
+  goTo(1);
+}
+
+/* Cảnh 1 — Chào hỏi */
+function enter1() {
+  els.veil.classList.add('off');
+  setPose('idle');
+  later(() => els.pin.classList.add('in'), 900);
+  later(() => { els.pin.classList.add('shown'); els.pin.classList.remove('in'); }, 2300);
+  later(() => setPose('wave'), 2400);
+  later(() => setPose('idle'), 2400 + 1100 * 3);
+  later(() => { els.hint.textContent = CONTENT.hintContinue; show(els.hint); }, 2400 + 1100 * 3 + 300);
+}
+
+/* Cảnh 2 — Thiệp rơi */
+function enter2() {
+  show(els.hint, false);
+  startSnow();
+  setPose('look');
+  const env = els.envelope;
+  later(() => env.classList.add('falling'), 700);
+  later(() => setPose('hold'), 700 + 3600);
+  const land = () => {
+    env.classList.remove('falling');
+    env.classList.add('landed');
+    later(() => {
+      env.classList.add('ready');
+      els.cta.textContent = CONTENT.ctaOpenCard;
+      show(els.cta);
+    }, 900);
+  };
+  if (reduced) later(land, 1200);
+  else env.addEventListener('animationend', function h(ev) {
+    if (ev.animationName !== 'fall') return;
+    env.removeEventListener('animationend', h);
+    if (scene === 2) land();
+  });
+}
+
+/* Cảnh 3 — Lời chúc */
+function enter3() {
+  show(els.cta, false);
+  const env = els.envelope;
+  env.classList.remove('ready');
+  env.classList.add('open');
+  els.dim.classList.add('on');
+  setPose('hold');
+
+  // Thiệp phóng ra phía còn trống (trái/phải) so với nhân vật
+  const pinBox = els.pin.getBoundingClientRect();
+  const stageBox = els.stage.getBoundingClientRect();
+  const pinCenter = (pinBox.left + pinBox.width / 2 - stageBox.left) / stageBox.width;
+  els.letter.classList.toggle('side-left', pinCenter > 0.5);
+
+  later(() => {
+    env.classList.add('emptied');
+    zoomFrom(els.letter, env, 1300);
+  }, 1900);
+
+  // Lời chúc hiện từng dòng, chậm rãi
+  const start = 1900 + 1200;
+  const step = 1100;
+  later(() => els.letterTo.classList.add('on'), start);
+  const lines = [...els.letterBody.children];
+  lines.forEach((l, i) => later(() => l.classList.add('on'), start + step * (i + 1)));
+  const after = start + step * (lines.length + 1);
+  later(() => els.letterSign.classList.add('on'), after);
+  later(() => show(els.btnSurprise), after + 1200);
+}
+
+/* Phóng phần tử `el` từ vị trí của `from` ra vị trí của nó (FLIP) */
+function zoomFrom(el, from, dur) {
+  el.style.transition = 'none';
+  el.style.transform = '';
+  show(el);
+  if (reduced) {
+    el.style.opacity = '0';
+    void el.offsetWidth;
+    el.style.transition = 'opacity .8s ease';
+    el.style.opacity = '';
+    return;
+  }
+  const a = from.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  const s = (a.width * 0.85) / b.width;
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+  const dy = a.top + a.height / 2 - (b.top + b.height / 2) - a.height * 0.3;
+  el.style.transform = `translate(${dx}px, ${dy}px) scale(${s}) rotate(-6deg)`;
+  el.style.opacity = '0.4';
+  void el.offsetWidth;
+  el.style.transition = `transform ${dur}ms cubic-bezier(.25,.9,.3,1), opacity ${dur * 0.5}ms ease`;
+  el.style.transform = '';
+  el.style.opacity = '';
+}
+
+function zoomTo(el, to, dur, done) {
+  if (reduced) {
+    el.style.transition = 'opacity .6s ease';
+    el.style.opacity = '0';
+    later(() => { show(el, false); el.style.opacity = ''; done && done(); }, 600);
+    return;
+  }
+  const a = to.getBoundingClientRect();
+  const b = el.getBoundingClientRect();
+  const s = (a.width * 0.6) / b.width;
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+  const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  el.style.transition = `transform ${dur}ms cubic-bezier(.5,0,.7,.4), opacity ${dur}ms ease`;
+  el.style.transform = `translate(${dx}px, ${dy}px) scale(${s}) rotate(-6deg)`;
+  el.style.opacity = '0';
+  later(() => {
+    show(el, false);
+    el.style.transition = 'none';
+    el.style.transform = '';
+    el.style.opacity = '';
+    done && done();
+  }, dur);
+}
+
+/* Cảnh 4 — Quà */
+function enter4() {
+  show(els.btnSurprise, false);
+  const env = els.envelope;
+  zoomTo(els.letter, env, 1000, () => {
+    els.dim.classList.remove('on');
+    env.classList.add('away');
+  });
+
+  later(() => els.sack.classList.add('in'), 2000);
+  later(() => els.sack.classList.add('shake'), 3000);
+  later(() => flyGift(), 4600);
+}
+
+function flyGift() {
+  const g = els.gift;
+  show(g);
+  setPose('happy');
+  later(() => { els.sack.classList.add('out'); }, 900);
+  later(() => setPose('idle'), 3200);
+
+  const ready = () => { g.classList.add('ready'); };
+  if (reduced || !g.animate) { ready(); return; }
+
+  const a = els.sack.getBoundingClientRect();
+  const b = g.getBoundingClientRect();
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+  const dy = a.top + a.height * 0.3 - (b.top + b.height / 2);
+  const lift = b.height * 1.6;
+  const anim = g.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(0deg)`, opacity: 0 },
+    { offset: 0.15, opacity: 1 },
+    { offset: 0.5, transform: `translate(${dx * 0.5}px, ${dy - lift}px) scale(.8) rotate(-14deg)` },
+    { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },
+  ], { duration: 1800, easing: 'cubic-bezier(.4,.1,.3,1)' });
+  anim.onfinish = ready;
 }
 
 function onGiftTap() {
-  els.giftBox.classList.add('opened');
-  els.giftHint.style.display = 'none';
-
-  setCharAnim('anim-excited');
-  els.charLayer.classList.add('visible');
-
-  setTimeout(() => {
-    els.giftArea.classList.add('hidden');
-    showResult();
-  }, 600);
+  if (scene !== 4 || !els.gift.classList.contains('ready') || busy) return;
+  busy = true;
+  els.gift.classList.add('opened');
+  setPose('happy');
+  later(() => els.gift.classList.add('gone'), 900);
+  later(showResult, 1500);
+  later(() => setPose('idle'), 3800);
 }
 
 function showResult() {
-  generateQR(CONTENT.finalLink);
-  els.btnOpenLink.href = CONTENT.finalLink;
-  els.btnOpenLink.textContent = CONTENT.openBtn;
-  els.resultCard.classList.remove('hidden');
-  setTimeout(() => els.resultCard.classList.add('visible'), 50);
-  setTimeout(() => {
-    setCharAnim('anim-idle');
-    els.charLayer.classList.add('visible');
-  }, 2000);
+  makeQR(CONTENT.finalLink);
+  const pinBox = els.pin.getBoundingClientRect();
+  const stageBox = els.stage.getBoundingClientRect();
+  els.result.classList.toggle('side-left', (pinBox.left + pinBox.width / 2 - stageBox.left) / stageBox.width > 0.5);
+  show(els.result);
 }
 
-function generateQR(url) {
+function makeQR(url) {
   if (typeof qrcode === 'undefined') {
-    els.qrContainer.innerHTML = '<p style="font-size:0.8rem;color:#999;">[QR placeholder]</p>';
+    els.qr.textContent = 'QR';
     return;
   }
-  const qr = qrcode(0, 'M');
-  qr.addData(url);
-  qr.make();
-  els.qrContainer.innerHTML = qr.createSvgTag(4, 0);
-  const svg = els.qrContainer.querySelector('svg');
-  if (svg) {
-    svg.style.width = '120px';
-    svg.style.height = '120px';
-  }
+  const q = qrcode(0, 'M');
+  q.addData(url);
+  q.make();
+  els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
 
-function onReplay() {
-  els.resultCard.classList.remove('visible');
-  els.resultCard.classList.add('hidden');
-  els.giftArea.classList.remove('hidden');
-  els.giftBox.classList.remove('opened');
-  els.giftHint.style.display = '';
-  els.fallingCard.classList.remove('falling');
-  els.fallingCard.style.opacity = '0';
-  els.btnOpenCard.classList.add('hidden');
-  els.btnSurprise.classList.add('hidden');
+/* Xem lại: reset mọi thứ, quay về cảnh 1 (nhạc vẫn chạy) */
+function replay() {
+  clearTimers();
+  busy = false;
   stopSnow();
-  hideCharacter();
-  goToScene(0);
+  els.dim.classList.remove('on');
+  [els.hint, els.cta, els.btnSurprise, els.letter, els.result, els.gift].forEach((e) => show(e, false));
+  els.letter.removeAttribute('style');
+  els.gift.className = 'gift';
+  els.gift.getAnimations && els.gift.getAnimations().forEach((a) => a.cancel());
+  els.envelope.className = 'envelope';
+  els.sack.className = 'sack';
+  els.pin.className = 'pin';
+  setPose('idle');
+  [els.letterTo, els.letterSign, ...els.letterBody.children].forEach((e) => e.classList.remove('on'));
+  if (music && !muted && music.paused) music.play().catch(() => {});
+  goTo(1);
 }
 
-/* ===== SNOW ===== */
-const snowflakes = [];
-const SNOW_COUNT = 70;
+/* ===== Tuyết (canvas, chậm & nhẹ) ===== */
+const flakes = [];
+const FLAKE_COUNT = 70;
+let snowRAF = 0;
+let lastT = 0;
+let snowCtx = null;
+let dpr = 1;
+
+function resizeSnow() {
+  const c = $('#snow');
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  c.width = innerWidth * dpr;
+  c.height = innerHeight * dpr;
+  if (snowCtx) snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
 
 function startSnow() {
-  if (snowAnimId) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  const canvas = els.snowCanvas;
-  const ctx = canvas.getContext('2d');
-  resizeCanvas(canvas);
-  window.addEventListener('resize', () => resizeCanvas(canvas));
-
-  for (let i = 0; i < SNOW_COUNT; i++) {
-    snowflakes.push(createFlake(canvas));
-  }
-
-  function animate() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    snowflakes.forEach((f) => {
-      f.y += f.speed;
-      f.x += Math.sin(f.angle) * 0.4;
-      f.angle += 0.006;
-      if (f.y > canvas.height) {
-        f.y = -5;
-        f.x = Math.random() * canvas.width;
-      }
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-      ctx.fill();
+  if (reduced || snowRAF) return;
+  const c = $('#snow');
+  snowCtx = c.getContext('2d');
+  resizeSnow();
+  flakes.length = 0;
+  for (let i = 0; i < FLAKE_COUNT; i++) {
+    flakes.push({
+      x: Math.random() * innerWidth,
+      y: -Math.random() * innerHeight,     // bắt đầu trên đỉnh, rơi xuống dần
+      r: 1 + Math.random() * 2.6,
+      vy: 10 + Math.random() * 22,          // px/giây — chậm
+      sway: 6 + Math.random() * 14,
+      ph: Math.random() * Math.PI * 2,
+      a: 0.45 + Math.random() * 0.5,
     });
-    snowAnimId = requestAnimationFrame(animate);
   }
-  animate();
+  lastT = performance.now();
+  snowRAF = requestAnimationFrame(tick);
+}
+
+function tick(t) {
+  const dt = Math.min((t - lastT) / 1000, 0.05);
+  lastT = t;
+  const w = innerWidth, h = innerHeight;
+  snowCtx.clearRect(0, 0, w, h);
+  snowCtx.fillStyle = '#fff';
+  for (const f of flakes) {
+    f.y += f.vy * dt;
+    f.ph += dt * 0.6;
+    const x = f.x + Math.sin(f.ph) * f.sway;
+    if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+    snowCtx.globalAlpha = f.a;
+    snowCtx.beginPath();
+    snowCtx.arc(x, f.y, f.r, 0, Math.PI * 2);
+    snowCtx.fill();
+  }
+  snowCtx.globalAlpha = 1;
+  snowRAF = requestAnimationFrame(tick);
 }
 
 function stopSnow() {
-  if (snowAnimId) {
-    cancelAnimationFrame(snowAnimId);
-    snowAnimId = null;
-  }
-  snowflakes.length = 0;
-  const ctx = els.snowCanvas.getContext('2d');
-  ctx.clearRect(0, 0, els.snowCanvas.width, els.snowCanvas.height);
+  cancelAnimationFrame(snowRAF);
+  snowRAF = 0;
+  if (snowCtx) snowCtx.clearRect(0, 0, innerWidth, innerHeight);
 }
-
-function createFlake(canvas) {
-  return {
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    radius: Math.random() * 2.5 + 1,
-    speed: Math.random() * 0.8 + 0.3,
-    opacity: Math.random() * 0.5 + 0.2,
-    angle: Math.random() * Math.PI * 2,
-  };
-}
-
-function resizeCanvas(canvas) {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-
-/* ===== BOOT ===== */
-document.addEventListener('DOMContentLoaded', init);
