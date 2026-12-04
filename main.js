@@ -4,13 +4,15 @@
 const CONTENT = {
   recipientParam: 'to',          // ?to=Tên → "Gửi Tên,"
   defaultRecipient: 'bạn',
-  startBtn: 'Chạm để bắt đầu 🎄',
-  hintContinue: 'Chạm để tiếp tục',
-  ctaOpenCard: 'Mở thiệp nhé? 💌',
+  // [chữ trong ngoặc vuông] được tô màu nhấn
+  gateTitle: 'Giáng Sinh\n[An Lành]',
+  startBtn: 'Chạm để bắt đầu',
+  hintContinue: 'Chạm màn hình để tiếp tục',
+  tipOpenCard: 'Chạm để mở thiệp',
   ctaSurprise: 'Còn một bất ngờ nữa 🎁',
-  ctaTapGift: 'Chạm vào hộp quà',
+  tipTapGift: 'Chạm để mở quà',
 
-  letterTitle: 'Merry Christmas',
+  letterTitle: 'Merry [Christmas]',
   letterTo: 'Gửi {name},',
   lines: [
     'Giữa mùa đông lấp lánh ánh đèn,',
@@ -22,7 +24,7 @@ const CONTENT = {
   ],
   signature: '— Với yêu thương 💝',
 
-  resultTitle: 'Quà cho {name}!',
+  resultTitle: 'Quà cho [{name}]!',
   resultSub: 'Một món quà nhỏ đang chờ bạn mở',
   openBtn: 'Mở ngay ✨',
   replayBtn: 'Xem lại từ đầu',
@@ -51,12 +53,29 @@ let timers = [];
 let busy = false;
 
 function later(fn, ms) {
-  const id = setTimeout(fn, reduced ? Math.min(ms, 400) : ms);
+  const id = setTimeout(fn, ms);
   timers.push(id);
   return id;
 }
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 const fill = (s) => s.replace(/\{name\}/g, recipient);
+
+/* Ghi chữ vào phần tử: [..] → <span class="hl">, \n → <br>; mọi chữ qua textContent (đã escape) */
+function setRich(el, str) {
+  el.textContent = '';
+  str.split('\n').forEach((lineStr, li) => {
+    if (li) el.appendChild(document.createElement('br'));
+    lineStr.split(/(\[[^\]]*\])/).forEach((part) => {
+      if (!part) return;
+      if (part[0] === '[' && part[part.length - 1] === ']') {
+        const sp = document.createElement('span');
+        sp.className = 'hl';
+        sp.textContent = part.slice(1, -1);
+        el.appendChild(sp);
+      } else el.appendChild(document.createTextNode(part));
+    });
+  });
+}
 
 /* ===== Khởi động ===== */
 document.addEventListener('DOMContentLoaded', init);
@@ -66,15 +85,16 @@ function init() {
     body: document.body,
     veil: $('#veil'), dim: $('#dim'), loading: $('#loading'), loadingFill: $('#loading-fill'),
     hero: $('#hero'), sprite: $('#hero-sprite'), envelope: $('#envelope'), sack: $('#sack'),
-    hint: $('#hint'), cta: $('#cta'),
+    hint: $('#hint'), pointer: $('#pointer'), tip: $('#tip'),
     letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
-    gift: $('#gift'), giftHint: $('#gift-hint'), sparkles: $('#gift .sparkles'),
+    gift: $('#gift'), sparkles: $('#gift .sparkles'),
     result: $('#result'), qr: $('#qr'),
     btnStart: $('#btn-start'), btnOpen: $('#btn-open-link'), btnReplay: $('#btn-replay'),
     audio: $('#audio-toggle'), stage: $('#stage'),
   });
 
+  if (reduced) document.body.classList.add('reduced');
   readRecipient();
   fillTexts();
   buildSparkles();
@@ -108,13 +128,13 @@ function readRecipient() {
 
 /* Mọi chữ đưa vào DOM qua textContent → đã được escape */
 function fillTexts() {
+  setRich($('#gate-title'), CONTENT.gateTitle);
   els.btnStart.textContent = CONTENT.startBtn;
-  $('#letter-title').textContent = CONTENT.letterTitle;
+  setRich($('#letter-title'), CONTENT.letterTitle);
   els.letterTo.textContent = fill(CONTENT.letterTo);
   els.letterSign.textContent = fill(CONTENT.signature);
   els.btnSurprise.textContent = CONTENT.ctaSurprise;
-  els.giftHint.textContent = CONTENT.ctaTapGift;
-  $('#result-title').textContent = fill(CONTENT.resultTitle);
+  setRich($('#result-title'), fill(CONTENT.resultTitle));
   $('#result-sub').textContent = fill(CONTENT.resultSub);
   $('#result-note').textContent = CONTENT.resultNote;
   els.btnOpen.textContent = CONTENT.openBtn;
@@ -137,8 +157,8 @@ function buildSparkles() {
     const r = 9 + (i % 3) * 3;
     const s = document.createElement('i');
     s.style.background = cols[i % cols.length];
-    s.style.setProperty('--dx', `${(Math.cos(a) * r).toFixed(1)}cqh`);
-    s.style.setProperty('--dy', `${(Math.sin(a) * r - 4).toFixed(1)}cqh`);
+    s.style.setProperty('--dx', `calc(${(Math.cos(a) * r).toFixed(1)} * var(--qh))`);
+    s.style.setProperty('--dy', `calc(${(Math.sin(a) * r - 4).toFixed(1)} * var(--qh))`);
     s.style.animationDelay = `${(i % 4) * 0.05}s`;
     els.sparkles.appendChild(s);
   }
@@ -148,7 +168,11 @@ function buildSparkles() {
 function bindEvents() {
   els.btnStart.addEventListener('click', onStart);
   els.stage.addEventListener('click', () => { if (scene === 1 && els.hint.classList.contains('show')) goTo(2); });
-  els.cta.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 2) goTo(3); });
+  els.tip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (scene === 2) goTo(3);
+    else if (scene === 4) onGiftTap();
+  });
   els.envelope.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 2 && els.envelope.classList.contains('landed')) goTo(3); });
   els.btnSurprise.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 3) goTo(4); });
   els.gift.addEventListener('click', (e) => { e.stopPropagation(); onGiftTap(); });
@@ -161,7 +185,7 @@ function bindEvents() {
     else if (!muted) music.play().catch(() => {});
   });
 
-  window.addEventListener('resize', resizeSnow);
+  window.addEventListener('resize', () => { resizeSnow(); if (pointTarget) placePointer(pointTarget); });
 }
 
 /* ===== Âm thanh ===== */
@@ -189,13 +213,67 @@ function toggleMute(e) {
 
 /* ===== State machine ===== */
 function goTo(n) {
+  if (n === scene) return;          // tránh chạm 2 lần vào cùng một cảnh
   scene = n;
   els.body.dataset.scene = String(n);
   ({ 0: enter0, 1: enter1, 2: enter2, 3: enter3, 4: enter4 })[n]();
 }
 
-/* idle | jump | giggle */
-function anim(name) { els.sprite.dataset.anim = name; }
+/* ===== Nhân vật: phát sprite sheet bằng JS (chạy ổn định trên mọi iOS) =====
+   Mỗi file là 1 hàng khung 140×330, quay ở 10 khung/giây. */
+const SPRITES = {
+  idle:   { n: 20, pingpong: true },
+  jump:   { n: 9 },
+  giggle: { n: 12, pingpong: true },
+};
+let spr = null;
+let sprTimer = 0;
+function anim(name) {
+  if (spr && spr.name === name) return;
+  const def = SPRITES[name];
+  spr = { name, n: def.n, pingpong: !!def.pingpong, f: 0, dir: 1 };
+  els.sprite.style.backgroundImage = `url(assets/character/${name}.png)`;
+  els.sprite.style.backgroundSize = `${def.n * 100}% 100%`;
+  drawFrame();
+  if (!sprTimer) sprTimer = setInterval(stepFrame, 100);
+}
+function drawFrame() {
+  els.sprite.style.backgroundPosition = `${spr.n > 1 ? (spr.f / (spr.n - 1)) * 100 : 0}% 0`;
+}
+function stepFrame() {
+  if (!spr) return;
+  if (spr.pingpong) {
+    if (spr.f + spr.dir >= spr.n || spr.f + spr.dir < 0) spr.dir *= -1;
+    spr.f += spr.dir;
+  } else spr.f = (spr.f + 1) % spr.n;
+  drawFrame();
+}
+
+/* ===== Tay chỉ + nhãn trỏ vào vật cần chạm ===== */
+let pointTarget = null;
+function placePointer(target) {
+  const s = els.stage.getBoundingClientRect();
+  const r = target.getBoundingClientRect();
+  const cx = r.left + r.width / 2 - s.left;
+  const cy = r.top + r.height / 2 - s.top;
+  els.pointer.style.left = `${cx}px`;
+  els.pointer.style.top = `${cy}px`;
+  // nhãn nằm bên phải vật, không che nhân vật
+  els.tip.style.left = `${r.right - s.left + s.width * 0.025}px`;
+  els.tip.style.top = `${cy}px`;
+}
+function pointAt(target, label) {
+  pointTarget = target;
+  els.tip.textContent = label;
+  placePointer(target);
+  show(els.pointer);
+  show(els.tip);
+}
+function hidePointer() {
+  pointTarget = null;
+  show(els.pointer, false);
+  show(els.tip, false);
+}
 function show(el, on = true) { el.classList.toggle('show', on); }
 
 /* Cảnh 0 — Cổng */
@@ -210,30 +288,30 @@ function onStart(e) {
 /* Cảnh 1 — Chào hỏi: xuất hiện, nhảy mừng, rồi đứng thở */
 function enter1() {
   els.veil.classList.add('off');
+  els.body.classList.add('moving');
+  startSnow();
   anim('idle');
   later(() => els.hero.classList.add('in'), 900);
   later(() => { els.hero.classList.add('shown'); els.hero.classList.remove('in'); }, 2200);
   later(() => anim('jump'), 2300);
   later(() => anim('idle'), 2300 + 900 * 3);
-  later(() => { els.hint.textContent = CONTENT.hintContinue; show(els.hint); }, 2300 + 900 * 3 + 400);
+  later(() => { els.hint.textContent = CONTENT.hintContinue; show(els.hint); }, 2300 + 900 * 3 + 300);
 }
 
 /* Cảnh 2 — Thiệp rơi vào tay */
 function enter2() {
   show(els.hint, false);
-  startSnow();
   anim('idle');
   const env = els.envelope;
-  later(() => env.classList.add('falling'), 700);
+  env.classList.add('falling');
   const land = () => {
     env.classList.remove('falling');
     env.classList.add('landed');
     anim('giggle');
     later(() => {
       env.classList.add('ready');
-      els.cta.textContent = CONTENT.ctaOpenCard;
-      show(els.cta);
-    }, 900);
+      pointAt(env, CONTENT.tipOpenCard);
+    }, 700);
   };
   if (reduced) later(land, 1200);
   else env.addEventListener('animationend', function h(ev) {
@@ -252,7 +330,7 @@ function pickSide(panel) {
 
 /* Cảnh 3 — Lời chúc */
 function enter3() {
-  show(els.cta, false);
+  hidePointer();
   const env = els.envelope;
   env.classList.remove('ready');
   env.classList.add('open');
@@ -344,7 +422,7 @@ function flyGift() {
   later(() => els.sack.classList.add('out'), 900);
   later(() => anim('idle'), 900 * 3);
 
-  const ready = () => g.classList.add('ready');
+  const ready = () => { g.classList.add('ready'); later(() => pointAt(g, CONTENT.tipTapGift), 400); };
   if (reduced || !g.animate) { ready(); return; }
 
   const a = els.sack.getBoundingClientRect();
@@ -364,6 +442,7 @@ function flyGift() {
 function onGiftTap() {
   if (scene !== 4 || !els.gift.classList.contains('ready') || busy) return;
   busy = true;
+  hidePointer();
   els.gift.classList.add('opened');
   anim('jump');
   later(() => els.gift.classList.add('gone'), 900);
@@ -391,7 +470,8 @@ function replay() {
   busy = false;
   stopSnow();
   els.dim.classList.remove('on');
-  [els.hint, els.cta, els.btnSurprise, els.letter, els.result, els.gift].forEach((e) => show(e, false));
+  hidePointer();
+  [els.hint, els.btnSurprise, els.letter, els.result, els.gift].forEach((e) => show(e, false));
   els.letter.removeAttribute('style');
   els.gift.className = 'gift';
   if (els.gift.getAnimations) els.gift.getAnimations().forEach((a) => a.cancel());

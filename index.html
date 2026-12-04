@@ -14,68 +14,78 @@
 </head>
 <body data-scene="loading">
 
-  <!-- Nền: ảnh chụp thị trấn trong game -->
   <div id="bg" aria-hidden="true"><img src="assets/bg/town.jpg" alt=""></div>
   <canvas id="snow" aria-hidden="true"></canvas>
   <div id="dim" aria-hidden="true"></div>
   <div id="veil" aria-hidden="true"></div>
 
-  <!-- Sân khấu 16:9 -->
   <main id="stage">
 
-    <!-- Nhân vật (sprite sheet tách từ clip) -->
+    <!-- Nhân vật (sprite sheet tách từ clip, chạy bằng JS) -->
     <div id="hero" class="hero" aria-hidden="true">
       <div class="hero-shadow"></div>
-      <div class="hero-sprite" id="hero-sprite" data-anim="idle"></div>
+      <div class="hero-sprite" id="hero-sprite"></div>
       <div class="hand-slot">
+        <!-- Phong bì -->
         <div id="envelope" class="envelope" role="button" aria-label="Mở thiệp">
           <svg viewBox="0 0 120 84" overflow="visible">
-            <rect y="6" width="120" height="78" rx="10" fill="#d9523a"/>
-            <path class="env-flap-open" d="M0 14 L60 -28 L120 14 Z" fill="#c9462f" stroke="#c9462f" stroke-width="4" stroke-linejoin="round"/>
+            <rect x="1.5" y="7.5" width="117" height="75" rx="9" fill="#f3e2c3" stroke="#d9bf94" stroke-width="3"/>
+            <path class="env-flap-open" d="M3 14 L60 -26 L117 14 Z" fill="#ffe7bd" stroke="#d9bf94" stroke-width="3" stroke-linejoin="round"/>
             <g class="env-paper">
-              <rect x="10" y="10" width="100" height="66" rx="6" fill="#fff8e8"/>
-              <path d="M24 26 H96 M24 37 H84 M24 48 H90" stroke="#f0d9a8" stroke-width="4" stroke-linecap="round"/>
+              <rect x="12" y="10" width="96" height="64" rx="6" fill="#fff" stroke="#eadcc2" stroke-width="2"/>
+              <path d="M26 26 H94 M26 37 H82 M26 48 H88" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>
             </g>
-            <path d="M0 30 L60 60 L120 30 V74 Q120 84 110 84 H10 Q0 84 0 74 Z" fill="#ee6248"/>
-            <path d="M6 33 L60 60 L114 33" fill="none" stroke="#ff8a6c" stroke-width="3" stroke-linecap="round"/>
+            <path d="M1.5 30 L60 58 L118.5 30 V73.5 Q118.5 82.5 109.5 82.5 H10.5 Q1.5 82.5 1.5 73.5 Z" fill="#fffaf0" stroke="#d9bf94" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M8 76 L46 52 M112 76 L74 52" stroke="#efdfc2" stroke-width="3" stroke-linecap="round"/>
             <g class="env-flap-closed">
-              <path d="M2 10 L60 52 L118 10 Q118 6 110 6 H10 Q2 6 2 10 Z" fill="#f47a5e" stroke="#e3684b" stroke-width="2" stroke-linejoin="round"/>
-              <circle cx="60" cy="44" r="11" fill="#f6b83b" stroke="#e09a1c" stroke-width="2.5"/>
-              <path d="M60 37 l2.2 4.6 5 .6 -3.7 3.4 1 5 -4.5 -2.5 -4.5 2.5 1 -5 -3.7 -3.4 5 -.6z" fill="#fff6d8"/>
+              <path d="M3 10 L60 50 L117 10 Q117 7.5 110 7.5 H10 Q3 7.5 3 10 Z" fill="#ffefd2" stroke="#d9bf94" stroke-width="3" stroke-linejoin="round"/>
+              <circle cx="60" cy="46" r="12" fill="#ff7a59" stroke="#e0583a" stroke-width="2.5"/>
+              <path d="M60 38.5 l2.4 5 5.4 .7 -4 3.7 1.1 5.4 -4.9 -2.7 -4.9 2.7 1.1 -5.4 -4 -3.7 5.4 -.7z" fill="#fff"/>
             </g>
           </svg>
         </div>
+        <!-- Túi quà -->
         <div id="sack" class="sack" aria-hidden="true">
           <svg viewBox="0 0 120 120">
-            <path d="M30 42 Q2 72 14 100 Q22 118 60 118 Q98 118 106 100 Q118 72 90 42 Z" fill="#3fa7a9"/>
-            <path d="M28 52 Q14 76 24 98" stroke="#6cc6c6" stroke-width="7" fill="none" stroke-linecap="round"/>
-            <path d="M36 44 Q60 52 84 44 L92 26 Q60 36 28 26 Z" fill="#2f8f91"/>
-            <path d="M28 26 Q40 6 60 14 Q80 6 92 26 Q60 38 28 26 Z" fill="#4fbcbd"/>
-            <path d="M33 44 Q60 55 87 44" stroke="#f6b83b" stroke-width="7" fill="none" stroke-linecap="round"/>
-            <circle cx="60" cy="50" r="7" fill="#f6b83b"/>
-            <path d="M48 78 l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 Z" fill="#fff8e8"/>
+            <path d="M40 34 Q40 10 60 10 Q80 10 80 34" fill="none" stroke="#a0673f" stroke-width="6" stroke-linecap="round"/>
+            <path d="M22 34 H98 L106 112 Q106 116 102 116 H18 Q14 116 14 112 Z" fill="#ffd23f" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M84 34 H98 L106 112 Q106 116 102 116 H90 Z" fill="#f5bd00"/>
+            <path d="M22 34 H98 L99.5 48 H20.5 Z" fill="#ffe27a" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="40" cy="41" r="3" fill="#a0673f"/><circle cx="80" cy="41" r="3" fill="#a0673f"/>
+            <circle cx="52" cy="80" r="17" fill="#fff"/>
+            <path d="M52 69 l3.2 6.6 7.2 1 -5.2 5 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5 7.2 -1z" fill="#ff7a59"/>
           </svg>
         </div>
       </div>
     </div>
 
-    <!-- Cảnh 0: cổng -->
+    <!-- Cảnh 0 -->
     <section id="gate" class="gate">
-      <p class="gate-chip">✦ Thiệp Giáng Sinh ✦</p>
-      <h1 class="gate-title">Giáng Sinh<br>An Lành</h1>
-      <p class="gate-year">2026</p>
+      <p class="gate-chip">✦ Thiệp Giáng Sinh 2026 ✦</p>
+      <h1 class="gate-title" id="gate-title"></h1>
       <button id="btn-start" class="btn btn-primary"></button>
     </section>
 
     <div id="hint" class="hint"></div>
-    <button id="cta" class="btn btn-primary cta"></button>
+
+    <!-- Tay chỉ + nhãn: trỏ vào phong bì / hộp quà -->
+    <div id="pointer" class="pointer" aria-hidden="true">
+      <span class="pointer-ring"></span>
+      <span class="pointer-ring r2"></span>
+      <svg class="pointer-hand" viewBox="0 0 64 70">
+        <path d="M24 8a5.5 5.5 0 0 1 11 0v24a5 5 0 0 1 9.5 1.5v1a5 5 0 0 1 9 2.5v1.5a4.6 4.6 0 0 1 8 3v13c0 9-6.5 14.5-15.5 14.5h-6c-6 0-10-2.5-13.5-7.5L8 47a5 5 0 0 1 7.5-6.5L24 48V8z" fill="#fff" stroke="#5a4636" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M35 33v10 M44.5 35v8 M53.5 40v6" stroke="#5a4636" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <button id="tip" class="tip"></button>
 
     <!-- Thiệp -->
     <article id="letter" class="panel letter" aria-live="polite">
       <header class="panel-head">
-        <span class="panel-star" aria-hidden="true">★</span>
+        <span class="panel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5" fill="#fff" stroke="#e0583a" stroke-width="1.8"/><path d="M3.8 7.5 12 13l8.2-5.5" fill="none" stroke="#e0583a" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </span>
         <h2 id="letter-title"></h2>
-        <span class="panel-star" aria-hidden="true">★</span>
       </header>
       <div class="panel-body">
         <p class="letter-to" id="letter-to"></p>
@@ -83,25 +93,23 @@
         <p class="letter-sign" id="letter-sign"></p>
         <button id="btn-surprise" class="btn btn-primary btn-small letter-cta"></button>
       </div>
-      <div class="sticker sticker-snow" aria-hidden="true">❄</div>
     </article>
 
     <!-- Hộp quà -->
     <div id="gift" class="gift" role="button" aria-label="Mở hộp quà">
-      <div class="gift-hint" id="gift-hint"></div>
       <div class="gift-bounce">
         <svg viewBox="0 0 120 130" overflow="visible">
-          <ellipse cx="60" cy="126" rx="46" ry="6" fill="#000" opacity=".15"/>
-          <rect x="14" y="58" width="92" height="66" rx="10" fill="#3fa7a9"/>
-          <rect x="14" y="58" width="92" height="12" fill="#2f8f91"/>
-          <rect x="22" y="76" width="10" height="40" rx="5" fill="#6cc6c6" opacity=".7"/>
-          <rect x="51" y="58" width="18" height="66" fill="#f6b83b"/>
+          <ellipse cx="60" cy="125" rx="46" ry="6" fill="#2a4a6a" opacity=".18"/>
+          <rect x="14" y="58" width="92" height="64" rx="9" fill="#fff" stroke="#c9d6e4" stroke-width="3"/>
+          <path d="M84 58 H97 Q106 58 106 67 V113 Q106 122 97 122 H84 Z" fill="#e8eff7"/>
+          <g fill="#8fd0f5"><circle cx="30" cy="78" r="4"/><circle cx="36" cy="104" r="4"/><circle cx="88" cy="84" r="4"/><circle cx="84" cy="108" r="4"/></g>
+          <rect x="51" y="58" width="18" height="64" fill="#ff6b5b"/>
           <g class="gift-lid">
-            <rect x="6" y="40" width="108" height="24" rx="9" fill="#4fbcbd"/>
-            <rect x="49" y="40" width="22" height="24" fill="#f6b83b"/>
-            <path d="M60 40 C40 8 16 22 30 36 C36 42 50 42 60 40 Z" fill="#ee6248"/>
-            <path d="M60 40 C80 8 104 22 90 36 C84 42 70 42 60 40 Z" fill="#ee6248"/>
-            <circle cx="60" cy="38" r="8" fill="#d9523a"/>
+            <rect x="7.5" y="40.5" width="105" height="23" rx="8" fill="#fff" stroke="#c9d6e4" stroke-width="3"/>
+            <rect x="49" y="40" width="22" height="24" fill="#ff6b5b"/>
+            <path d="M60 41 C42 10 16 22 30 36 C36 42 50 42 60 41 Z" fill="#ff6b5b" stroke="#e0503f" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M60 41 C78 10 104 22 90 36 C84 42 70 42 60 41 Z" fill="#ff6b5b" stroke="#e0503f" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="60" cy="39" r="8" fill="#e0503f"/>
           </g>
         </svg>
       </div>
@@ -111,9 +119,10 @@
     <!-- Thẻ kết quả -->
     <article id="result" class="panel result">
       <header class="panel-head">
-        <span class="panel-star" aria-hidden="true">★</span>
+        <span class="panel-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2" fill="#fff" stroke="#e0583a" stroke-width="1.8"/><rect x="3" y="7" width="18" height="4" rx="1.5" fill="#fff" stroke="#e0583a" stroke-width="1.8"/><path d="M12 7v13" stroke="#e0583a" stroke-width="1.8"/><path d="M12 7c-2-3.5-5.5-3-4.5-1S12 7 12 7s3.5-1 4.5-1-2.5-2.5-4.5 1z" fill="#ffd23f" stroke="#e0583a" stroke-width="1.4"/></svg>
+        </span>
         <h2 id="result-title"></h2>
-        <span class="panel-star" aria-hidden="true">★</span>
       </header>
       <div class="panel-body result-body">
         <p class="result-sub" id="result-sub"></p>
