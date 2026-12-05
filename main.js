@@ -28,7 +28,9 @@ const CONTENT = {
 
 /* ===================================================== */
 
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Chủ project chọn: luôn chạy đủ animation, kể cả khi máy bật "Giảm chuyển động" (các nhánh `reduced` giữ lại nhưng không dùng).
+const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = false;
 const $ = (s) => document.querySelector(s);
 const portrait = window.matchMedia('(orientation: portrait)');
 
@@ -610,7 +612,7 @@ function debugOverlay() {
   (function f(now) {
     n++;
     if (now - t0 >= 1000) {
-      d.textContent = `fps ${Math.round(n * 1000 / (now - t0))} · cảnh ${document.body.dataset.scene} · ${portrait.matches ? 'dọc' : 'ngang'} · giảm chuyển động: ${reduced ? 'BẬT' : 'tắt'}\n${navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 90)}${errs.length ? '\n' + errs.slice(-4).join('\n') : ''}`;
+      d.textContent = `fps ${Math.round(n * 1000 / (now - t0))} · cảnh ${document.body.dataset.scene} · ${portrait.matches ? 'dọc' : 'ngang'} · giảm chuyển động (máy): ${osReduced ? 'BẬT' : 'tắt'}\n${navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 90)}${errs.length ? '\n' + errs.slice(-4).join('\n') : ''}`;
       n = 0; t0 = now;
     }
     requestAnimationFrame(f);
