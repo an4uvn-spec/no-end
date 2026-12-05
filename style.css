@@ -211,22 +211,30 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   100% { opacity: 0; transform: scale(1.5); }
 }
 /* mũi tên kẹo gậy: đầu mũi tên ở (32, 3) trong khung 64×84, xoay quanh đầu mũi tên.
-   Mặc định nằm chéo dưới-phải món đồ (ngoài thân Pin), nhún theo trục của mũi tên. */
+   Lớp ngoài (.pointer-hand): vị trí + góc nghiêng, có dùng biến CSS, đứng yên.
+   Lớp trong (.pointer-cane): chỉ nhún dọc trục mũi tên; keyframes không dùng var() vì Safari iOS bỏ qua. */
 .pointer-hand {
   --ang: -62deg;
   position: absolute;
   left: 0; top: 0;
   width: calc(5.5 * var(--qh));
-  height: auto;
   transform-origin: 50% 3.6%;
-  transform: translate(calc(-50% + var(--tx, 0px)), var(--ty, 0px)) rotate(var(--ang)) translateY(calc(2.8 * var(--qh)));
-  filter: drop-shadow(0 calc(.4 * var(--qh)) calc(.4 * var(--qh)) rgba(40, 30, 20, .28));
+  transform: translate(calc(-50% + var(--tx, 0px)), var(--ty, 0px)) rotate(var(--ang));
 }
 .pointer.from-left .pointer-hand { --ang: 62deg; }
-.pointer.show .pointer-hand { animation: poke 1.4s ease-in-out infinite; }
+.pointer-cane {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 3.6%;
+  transform: translateY(39%);
+  filter: drop-shadow(0 calc(.4 * var(--qh)) calc(.4 * var(--qh)) rgba(40, 30, 20, .28));
+}
+.pointer.show .pointer-cane { -webkit-animation: poke 1.4s ease-in-out infinite; animation: poke 1.4s ease-in-out infinite; }
 @keyframes poke {
-  0%, 100% { transform: translate(calc(-50% + var(--tx, 0px)), var(--ty, 0px)) rotate(var(--ang)) translateY(calc(2.8 * var(--qh))); }
-  45% { transform: translate(calc(-50% + var(--tx, 0px)), var(--ty, 0px)) rotate(var(--ang)) translateY(calc(.6 * var(--qh))) scale(1.04, .94); }
+  0%, 100% { transform: translateY(39%); }
+  45% { transform: translateY(8%) scale(1.04, .94); }
 }
 
 /* ===== Thẻ (thiệp + kết quả) — kiểu bảng UI trong game ===== */
