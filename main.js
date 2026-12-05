@@ -2,11 +2,12 @@
    NỘI DUNG — sửa toàn bộ chữ tại đây
    ===================================================== */
 const CONTENT = {
-  recipientParam: 'to',          // ?to=Tên → "Gửi Tên,"
-  defaultRecipient: 'bạn',
+  recipientParam: 'to',          // ?to=Tên → "Gửi Tên"
+  defaultRecipient: 'MM',
   // [chữ trong ngoặc vuông] được tô màu nhấn
   gateTitle: 'Giáng Sinh\n[An Lành]',
-  startBtn: 'Chạm để bắt đầu',
+  startBtn: 'Chạm để bắt đầu 🎄',
+  envelopeTo: 'Gửi {name}',      // chữ viết tay trên phong bì
   ctaSurprise: 'Còn một bất ngờ nữa 🎁',
 
   letterTitle: 'Merry [Christmas]',
@@ -31,17 +32,6 @@ const CONTENT = {
 
 /* ===================================================== */
 
-const ASSETS = [
-  'assets/bg/town.jpg',
-  'assets/bg/town-fg.png',
-  'assets/character/idle.png',
-  'assets/character/jump.png',
-  'assets/character/giggle.png',
-  'assets/character/walk.png',
-  'assets/character/turn.png',
-  'assets/character/love.png',
-];
-
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
 
@@ -52,6 +42,17 @@ let muted = false;
 let recipient = CONTENT.defaultRecipient;
 let timers = [];
 let busy = false;
+let token = 0;                 // tăng khi "Xem lại" → mọi chuỗi động tác cũ tự dừng
+let bg = null, hero = null;
+
+const HOME = 0.37;             // chỗ Pin đứng: mép trái khung Pin ở 37% bề ngang sân khấu (túi không lấn cây thông)
+const CAM0 = 140;              // máy lia từ 140 đơn vị nền về 0 khi Pin đi vào
+let heroX = -1;
+/* vị trí khuất hẳn ngoài mép trái MÀN HÌNH (màn rộng hơn 16:9 thì sân khấu không chạm mép) */
+function startX() {
+  const s = els.stage.getBoundingClientRect(), w = els.hero.offsetWidth;
+  return -(s.left + w * 1.6) / s.width;
+}
 
 function later(fn, ms) {
   const id = setTimeout(fn, ms);
@@ -59,7 +60,10 @@ function later(fn, ms) {
   return id;
 }
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+/* chờ ms; nếu bị "Xem lại" giữa chừng thì promise không bao giờ xong → chuỗi async dừng luôn */
+const sleep = (ms) => new Promise((r) => later(r, ms));
 const fill = (s) => s.replace(/\{name\}/g, recipient);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /* Ghi chữ vào phần tử: [..] → <span class="hl">, \n → <br>; mọi chữ qua textContent (đã escape) */
 function setRich(el, str) {
@@ -85,11 +89,10 @@ function init() {
   Object.assign(els, {
     body: document.body,
     veil: $('#veil'), dim: $('#dim'), loading: $('#loading'), loadingFill: $('#loading-fill'),
-    hero: $('#hero'), sprite: $('#hero-sprite'), envelope: $('#envelope'), sack: $('#sack'),
-    pointer: $('#pointer'),
+    hero: $('#hero'), hit: $('#hit'), envelope: $('#envelope'), envSvg: $('#env-svg'),
+    sparkles: $('#hero .sparkles'), pointer: $('#pointer'),
     letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
-    gift: $('#gift'), sparkles: $('#gift .sparkles'),
     result: $('#result'), qr: $('#qr'),
     btnStart: $('#btn-start'), btnOpen: $('#btn-open-link'), btnReplay: $('#btn-replay'),
     audio: $('#audio-toggle'), stage: $('#stage'),
@@ -99,28 +102,32 @@ function init() {
   readRecipient();
   fillTexts();
   buildSparkles();
-  bindEvents();
-  startWheel();
 
+  bg = createBackdrop($('#bg-box')).start();
+  hero = createPin($('#pin')).start();
+  hero.to(fill(CONTENT.envelopeTo));
+  els.envSvg.innerHTML = $('#p-prop').innerHTML;        // phong bì rơi = đúng hình phong bì Pin cầm
+  resetHero();
+
+  bindEvents();
   preload().then(() => {
     els.loading.classList.add('done');
     goTo(0);
   });
 }
 
-/* Tải trước ảnh nền + nhân vật, có thanh tiến trình */
+/* Chờ font (chữ "Gửi …" trên phong bì dùng Dancing Script), có thanh tiến trình */
 function preload() {
   let done = 0;
-  const total = ASSETS.length + 1;
-  const tick = () => { done++; els.loadingFill.style.transform = `scaleX(${Math.max(0.05, done / total)})`; };
-  const imgs = ASSETS.map((src) => new Promise((res) => {
-    const im = new Image();
-    im.onload = im.onerror = () => { tick(); res(); };
-    im.src = src;
-  }));
-  const fonts = (document.fonts ? document.fonts.ready : Promise.resolve()).then(tick);
-  const all = Promise.all([...imgs, fonts, new Promise((r) => setTimeout(r, 600))]);
-  return Promise.race([all, new Promise((r) => setTimeout(r, 8000))]);
+  const jobs = [
+    document.fonts ? document.fonts.load('700 20px "Dancing Script"') : Promise.resolve(),
+    document.fonts ? document.fonts.load('800 20px "Baloo 2"') : Promise.resolve(),
+    document.fonts ? document.fonts.ready : Promise.resolve(),
+    new Promise((r) => setTimeout(r, 700)),
+  ];
+  const tick = () => { done++; els.loadingFill.style.transform = `scaleX(${Math.max(0.05, done / jobs.length)})`; };
+  const all = Promise.all(jobs.map((p) => p.catch(() => {}).then(tick)));
+  return Promise.race([all, new Promise((r) => setTimeout(r, 6000))]);
 }
 
 function readRecipient() {
@@ -153,14 +160,14 @@ function fillTexts() {
 }
 
 function buildSparkles() {
-  const cols = ['#f6b83b', '#ee6248', '#3fa7a9', '#ffffff', '#ff9e80'];
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const r = 9 + (i % 3) * 3;
+  const cols = ['#ffd23f', '#e8443f', '#2fa39b', '#ffffff', '#ff8fd0', '#5ab8ff'];
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const r = 10 + (i % 3) * 4;
     const s = document.createElement('i');
     s.style.background = cols[i % cols.length];
     s.style.setProperty('--dx', `calc(${(Math.cos(a) * r).toFixed(1)} * var(--qh))`);
-    s.style.setProperty('--dy', `calc(${(Math.sin(a) * r - 4).toFixed(1)} * var(--qh))`);
+    s.style.setProperty('--dy', `calc(${(Math.sin(a) * r - 6).toFixed(1)} * var(--qh))`);
     s.style.animationDelay = `${(i % 4) * 0.05}s`;
     els.sparkles.appendChild(s);
   }
@@ -169,9 +176,12 @@ function buildSparkles() {
 /* ===== Sự kiện ===== */
 function bindEvents() {
   els.btnStart.addEventListener('click', onStart);
-  els.envelope.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 2 && els.envelope.classList.contains('landed')) goTo(3); });
+  els.hit.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (scene === 2) goTo(3);
+    else if (scene === 4) onGiftTap();
+  });
   els.btnSurprise.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 3) goTo(4); });
-  els.gift.addEventListener('click', (e) => { e.stopPropagation(); onGiftTap(); });
   els.btnReplay.addEventListener('click', (e) => { e.stopPropagation(); replay(); });
   els.audio.addEventListener('click', toggleMute);
 
@@ -181,7 +191,7 @@ function bindEvents() {
     else if (!muted) music.play().catch(() => {});
   });
 
-  window.addEventListener('resize', () => { resizeSnow(); sizeWheel(); if (pointTarget) placePointer(pointTarget); });
+  window.addEventListener('resize', () => { resizeSnow(); placeHero(heroX); if (pointTarget) placePointer(pointTarget); });
 }
 
 /* ===== Âm thanh ===== */
@@ -215,44 +225,41 @@ function goTo(n) {
   ({ 0: enter0, 1: enter1, 2: enter2, 3: enter3, 4: enter4 })[n]();
 }
 
-/* ===== Nhân vật: phát sprite sheet bằng JS (chạy ổn định trên mọi iOS) =====
-   Mỗi file là 1 hàng khung 140×330, nhịp cơ bản 10 khung/giây.
-   rate: số nhịp cho mỗi khung (2 = 5 khung/giây). */
-const SPRITES = {
-  idle:   { n: 20, pingpong: true },
-  jump:   { n: 9 },
-  giggle: { n: 12, pingpong: true },
-  walk:   { n: 2, rate: 2 },      // dáng nghiêng (từ clip xoay)
-  turn:   { n: 11 },               // từ nghiêng quay mặt ra người xem
-  love:   { n: 24 },               // chắp tay, thả tim
-};
-let spr = null;
-let sprTimer = 0;
-/* anim(tên) lặp mãi; anim(tên, xong) chạy 1 lần rồi gọi xong() */
-function anim(name, done) {
-  if (spr && spr.name === name && !done) return;
-  const def = SPRITES[name];
-  spr = { name, n: def.n, pingpong: !!def.pingpong, rate: def.rate || 1, tick: 0, f: 0, dir: 1, done: done || null };
-  els.sprite.style.backgroundImage = `url(assets/character/${name}.png)`;
-  els.sprite.style.backgroundSize = `${def.n * 100}% 100%`;
-  drawFrame();
-  if (!sprTimer) sprTimer = setInterval(stepFrame, 100);
+/* ===== Pin: vị trí + tư thế ===== */
+function placeHero(x) {
+  heroX = x;
+  els.hero.style.transform = `translateX(${(x * els.stage.clientWidth).toFixed(1)}px)`;
 }
-function drawFrame() {
-  els.sprite.style.backgroundPosition = `${spr.n > 1 ? (spr.f / (spr.n - 1)) * 100 : 0}% 0`;
+/* tư thế đầu phim: vác túi, nghiêng người, đứng ngoài mép trái */
+function resetHero() {
+  hero.walk(false).wave(false).say(false).wiggle(false).giftReady(false).setVX(0)
+    .now({ prop: 0, gift: 0, giftK: 1, giftOpen: 0, giftUp: 0, sack: 0, armL: 116, armR: 6, facing: 1,
+      crouch: 0, tilt: 0, lean: 0, lookX: 0, lookY: 0, rummage: 0, bang: 0 }).expr('smile');
+  placeHero(startX());
+  bg.setCam(CAM0);
 }
-function stepFrame() {
-  if (!spr) return;
-  if (++spr.tick < spr.rate) return;
-  spr.tick = 0;
-  if (spr.done) {
-    if (spr.f >= spr.n - 1) { const d = spr.done; spr.done = null; d(); return; }
-    spr.f++;
-  } else if (spr.pingpong) {
-    if (spr.f + spr.dir >= spr.n || spr.f + spr.dir < 0) spr.dir *= -1;
-    spr.f += spr.dir;
-  } else spr.f = (spr.f + 1) % spr.n;
-  drawFrame();
+/* đi tới x (tỉ lệ bề ngang sân khấu): đi đều rồi chậm dần ở cuối; máy lia theo */
+function walkTo(x1, dur) {
+  const tk = token, x0 = heroX, cam0 = CAM0;
+  return new Promise((res) => {
+    const t0 = performance.now();
+    let lx = x0, lt = t0;
+    (function f(now) {
+      if (tk !== token) return;
+      const p = Math.min(1, (now - t0) / dur);
+      const e = p < 0.75 ? (p / 0.75) * 0.85 : 0.85 + 0.15 * (1 - Math.pow(1 - (p - 0.75) / 0.25, 2));
+      placeHero(x0 + (x1 - x0) * e);
+      bg.setCam(cam0 * (1 - e));
+      hero.setVX(((heroX - lx) * els.stage.clientWidth) / Math.max(0.001, (now - lt) / 1000));
+      lx = heroX; lt = now;
+      if (p < 1) requestAnimationFrame(f); else { hero.setVX(0); res(); }
+    })(t0);
+  });
+}
+/* tâm món đồ trên tay (y = 200 trong khung Pin), toạ độ trong sân khấu */
+function handPoint() {
+  const s = els.stage.getBoundingClientRect(), h = els.hero.getBoundingClientRect();
+  return { x: h.left - s.left + h.width / 2, y: h.top - s.top + h.height * (204 / 316) };
 }
 
 /* ===== Tay chỉ trỏ vào vật cần chạm (không kèm chữ) ===== */
@@ -285,108 +292,122 @@ function onStart(e) {
   goTo(1);
 }
 
-/* Cảnh 1 — Chào hỏi: đi từ mép trái vào, quay mặt ra, chắp tay thả tim.
-   Tuyết bắt đầu rơi, ~1,5 giây sau thiệp rơi (cảnh 2) — tự chạy, không cần chạm. */
-const T_WALK = 3200, T_TURN = 1100, T_LOVE = 2400, T_SNOW_LEAD = 1500;
-function enter1() {
+/* Cảnh 1 — Pin vác túi đi vào (dáng nghiêng), dừng, quay mặt ra, đặt túi xuống, vẫy tay.
+   Bông tuyết đầu tiên → ngước nhìn, đưa tay hứng; tuyết rơi từ đây tới hết. Tự sang cảnh 2. */
+async function enter1() {
   els.veil.classList.add('off');
-  els.body.classList.add('moving');
-  els.hero.classList.add('walking');
-  anim(reduced ? 'idle' : 'walk');
-  const turnAt = reduced ? 1000 : T_WALK;
-  later(() => {
-    els.hero.classList.remove('walking');
-    els.hero.classList.add('shown');
-    anim('turn', () => anim('love', () => anim('idle')));
-  }, turnAt);
-  const snowAt = turnAt + T_TURN + T_LOVE * 0.6;
-  later(startSnow, snowAt);
-  later(() => goTo(2), snowAt + T_SNOW_LEAD);
+  if (reduced) {
+    hero.now({ facing: 0, armL: 150 });
+    placeHero(HOME); bg.setCam(0);
+    els.hero.classList.add('fade');
+    void els.hero.offsetWidth;
+    els.hero.classList.add('in');
+    await sleep(1300);
+  } else {
+    await sleep(500);
+    hero.walk(true);
+    await walkTo(HOME, 5200);
+    hero.walk(false);
+    await sleep(350);
+    hero.set({ facing: 0, armL: 150, lookX: -0.3 });          // quay mặt ra, túi lên vai
+    await sleep(900);
+  }
+  // đặt túi xuống cạnh mình
+  hero.set({ armL: 28, crouch: 0.6, tilt: -5, lookX: -0.8, lookY: 0.6 }); await sleep(250);
+  hero.set({ sack: 1 }); await sleep(800);
+  hero.set({ armL: 6, crouch: 0, tilt: 0, lookX: 0, lookY: 0 }).expr('happy').jump(10); await sleep(800);
+  // vẫy chào người xem
+  hero.set({ armR: 150, tilt: -4 }).wave(true); await sleep(2300);
+  hero.wave(false).set({ armR: 6, tilt: 0 }).expr('smile'); await sleep(500);
+  // bông tuyết đầu tiên
+  startSnow();
+  hero.set({ lookY: -1, lookX: 0.4, tilt: 5 }).expr('wow'); await sleep(700);
+  hero.set({ armR: 70 }); await sleep(800);
+  goTo(2);
 }
 
-/* Cảnh 2 — Thiệp rơi như chiếc lá, đáp vào tay */
-function enter2() {
-  const env = els.envelope;
-  const land = () => {
-    env.classList.remove('falling');
-    env.classList.add('landed');
-    els.hero.classList.add('catch');
-    later(() => els.hero.classList.remove('catch'), 700);
-    later(() => env.classList.add('ready'), 900);          // rung nhẹ để gợi ý
-    later(() => { if (scene === 2) pointAt(env); }, 3400); // chưa chạm thì hiện tay chỉ
-  };
-  env.classList.add('falling');
-  if (reduced || !env.animate) {
+/* Cảnh 2 — Phong bì rơi như chiếc lá; Pin dõi mắt theo, giơ tay đón, ôm vào lòng */
+async function enter2() {
+  const env = els.envelope, tk = token;
+  hero.set({ armR: 6 }).expr('curious');
+  const { x: tx, y: ty } = handPoint();
+  const W = els.stage.clientWidth, H = els.stage.clientHeight;
+  const ew = env.offsetWidth, eh = env.offsetHeight;
+  const put = (x, y, rot = 0, sy = 1) => { env.style.transform = `translate(${(x - ew / 2).toFixed(1)}px, ${(y - eh / 2).toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scaleY(${sy.toFixed(3)})`; };
+
+  if (reduced) {
+    put(tx, ty);
     env.style.transition = 'opacity 1.2s ease';
-    env.style.opacity = '0';
-    void env.offsetWidth;
-    env.style.opacity = '';
-    later(() => { env.style.transition = ''; land(); }, 1300);
-    return;
+    env.style.opacity = '1';
+    hero.set({ lookY: 0.3, lookX: 0 });
+    await sleep(1300);
+  } else {
+    env.style.transition = 'none';
+    const D = 6500, t0 = performance.now(), y0 = -eh;
+    await new Promise((res) => (function f(now) {
+      if (tk !== token) return;
+      const p = Math.min(1, (now - t0) / D);
+      const decay = Math.pow(1 - p, 0.9), ph = 2 * Math.PI * 2.75 * p, fy = 1 - Math.pow(1 - p, 1.6);
+      const x = tx + W * 0.16 * (1 - p) + W * 0.075 * Math.sin(ph) * decay;
+      const y = y0 + (ty - y0) * fy - H * 0.025 * Math.pow(Math.sin(ph), 2) * decay;
+      put(x, y, 26 * Math.cos(ph) * decay, 1 - 0.22 * Math.abs(Math.sin(ph)) * decay);
+      env.style.opacity = String(Math.min(1, p / 0.04));
+      // mắt dõi theo phong bì; gần tới thì giơ hai tay đón
+      hero.set({ lookX: clamp((x - tx) / (W * 0.12), -1, 1), lookY: clamp(-1 + p * 1.5, -1, 0.4) });
+      if (p > 0.7) hero.set({ armL: 150, armR: 150 });
+      if (p < 1) requestAnimationFrame(f); else res();
+    })(t0));
   }
-  const fall = env.animate(leafFrames(env), { duration: 6500, easing: 'linear', fill: 'both' });
-  fall.onfinish = () => { if (scene === 2) { fall.cancel(); land(); } };
-  leafAnim = fall;
-}
-
-/* Quỹ đạo lá rơi: lắc qua lại, nghiêng theo hướng lượn, hơi bổng lên ở cuối mỗi nhịp,
-   biên độ giảm dần và chậm lại khi tới tay. */
-let leafAnim = null;
-function leafFrames(el) {
-  const st = els.stage.getBoundingClientRect();
-  const r = el.getBoundingClientRect();
-  const W = st.width, H = st.height;
-  const x0 = W * 0.16;                                    // bắt đầu lệch phải
-  const y0 = -(r.top - st.top + r.height + H * 0.08);     // từ trên mép sân khấu
-  const swings = 2.75;
-  const frames = [];
-  const N = 80;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    const decay = Math.pow(1 - t, 0.9);
-    const ph = 2 * Math.PI * swings * t;
-    const fy = 1 - Math.pow(1 - t, 1.6);                  // chậm dần khi gần tay
-    const x = x0 * (1 - t) + W * 0.075 * Math.sin(ph) * decay;
-    const y = y0 * (1 - fy) - H * 0.025 * Math.pow(Math.sin(ph), 2) * decay;
-    const rot = 26 * Math.cos(ph) * decay;
-    const flip = 1 - 0.22 * Math.abs(Math.sin(ph)) * decay;   // lật nhẹ như lá
-    frames.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scaleY(${flip.toFixed(3)})`,
-                  opacity: t < 0.04 ? t / 0.04 : 1 });
-  }
-  return frames;
+  // đáp vào tay: Pin ôm phong bì trước ngực
+  env.style.transition = 'none';
+  env.style.opacity = '0';
+  hero.now({ prop: 1 }).set({ armL: -22, armR: -22, lookY: 0.3, lookX: 0, tilt: 0 }).expr('happy').jump(12);
+  await sleep(900);
+  hero.expr('touched').set({ tilt: -5, crouch: 0.3 }); await sleep(500);
+  hero.set({ tilt: 4, crouch: 0 }); await sleep(500);
+  hero.set({ tilt: 0 }).expr('smile');
+  hero.wiggle(true);                                     // phong bì rung nhẹ định kỳ
+  els.hit.classList.add('on');
+  later(() => { if (scene === 2) pointAt(els.hit); }, 3000);   // chưa chạm thì hiện tay chỉ
 }
 
 /* Thẻ phóng ra phía còn trống so với nhân vật */
 function pickSide(panel) {
   const h = els.hero.getBoundingClientRect();
   const s = els.stage.getBoundingClientRect();
-  panel.classList.toggle('side-left', (h.left + h.width / 2 - s.left) / s.width > 0.5);
+  const left = (h.left + h.width / 2 - s.left) / s.width > 0.5;
+  panel.classList.toggle('side-left', left);
+  return left ? -1 : 1;                  // hướng Pin cần nhìn để đọc
 }
 
-/* Cảnh 3 — Lời chúc */
-function enter3() {
+/* Cảnh 3 — Lời chúc: thiệp bung ra từ phong bì trên tay, Pin đọc từng dòng */
+async function enter3() {
   hidePointer();
-  if (leafAnim) { leafAnim.cancel(); leafAnim = null; }
-  const env = els.envelope;
-  env.classList.remove('ready');
-  env.classList.add('open');
+  els.hit.classList.remove('on');
+  hero.wiggle(false).expr('wow').set({ lookY: 0.4 });
+  await sleep(450);
+  const dir = pickSide(els.letter);
   els.dim.classList.add('on');
-  anim('idle');
-  pickSide(els.letter);
+  zoomFrom(els.letter, els.hit, 1300);
+  hero.hold(false).set({ armL: -18, armR: -10, tilt: 5 * dir, lookX: 0.8 * dir, lookY: -0.2 }).expr('smile');
 
-  later(() => {
-    env.classList.add('emptied');
-    zoomFrom(els.letter, env, 1300);
-  }, 1900);
-
-  const start = 1900 + 1200;
   const step = 1100;
-  later(() => els.letterTo.classList.add('on'), start);
+  await sleep(1200);
+  els.letterTo.classList.add('on');
   const lines = [...els.letterBody.children];
-  lines.forEach((l, i) => later(() => l.classList.add('on'), start + step * (i + 1)));
-  const after = start + step * (lines.length + 1);
-  later(() => els.letterSign.classList.add('on'), after);
-  later(() => show(els.btnSurprise), after + 1200);
+  for (let i = 0; i < lines.length; i++) {
+    await sleep(step / 2);
+    hero.set({ lookX: 0.3 * dir, lookY: -0.3 + i * 0.12, tilt: 4 * dir });      // mắt về đầu dòng
+    await sleep(step / 2);
+    lines[i].classList.add('on');
+    hero.set({ lookX: 1 * dir, tilt: 6 * dir });                                // đọc sang cuối dòng
+  }
+  await sleep(step);
+  els.letterSign.classList.add('on');
+  await sleep(600);
+  hero.set({ armR: -50, armL: -8, tilt: -7, lookX: 0, lookY: 0.2 }).expr('touched');   // tay đặt lên ngực, xúc động
+  await sleep(1400);
+  show(els.btnSurprise);
 }
 
 /* Phóng `el` từ vị trí của `from` ra chỗ của nó (FLIP) */
@@ -405,7 +426,7 @@ function zoomFrom(el, from, dur) {
   const b = el.getBoundingClientRect();
   const s = (a.width * 0.85) / b.width;
   const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-  const dy = a.top + a.height / 2 - (b.top + b.height / 2) - a.height * 0.3;
+  const dy = a.top + a.height / 2 - (b.top + b.height / 2);
   el.style.transform = `translate(${dx}px, ${dy}px) scale(${s}) rotate(-6deg)`;
   el.style.opacity = '0.4';
   void el.offsetWidth;
@@ -438,58 +459,69 @@ function zoomTo(el, to, dur, done) {
   }, dur);
 }
 
-/* Cảnh 4 — Quà */
-function enter4() {
+/* Cảnh 4 — Quà: thiệp thu nhỏ biến mất; Pin chợt nhớ ra, lục túi lấy hộp quà, ôm trước ngực */
+async function enter4() {
   show(els.btnSurprise, false);
-  const env = els.envelope;
-  zoomTo(els.letter, env, 1000, () => {
-    els.dim.classList.remove('on');
-    env.classList.add('away');
-  });
-  later(() => { els.sack.classList.add('in'); anim('giggle'); }, 1600);
-  later(() => els.sack.classList.add('shake'), 2600);
-  later(flyGift, 4200);
+  zoomTo(els.letter, els.hit, 1000, () => els.dim.classList.remove('on'));
+  hero.set({ armR: 6, armL: 6, tilt: 0, lookX: 0, lookY: 0 }).expr('smile');
+  await sleep(1100);
+  // "À!" — chợt nhớ ra
+  hero.say(true).expr('wow').set({ armR: -40, tilt: 3 }).jump(10); await sleep(1300);
+  hero.say(false).set({ armR: 6, tilt: 0 });
+  // nhìn sang túi, khuỵu xuống, thò tay vào lục
+  hero.now({ gift: 0, giftK: 0, giftOpen: 0 });
+  hero.set({ lookX: -1, lookY: 0.7, tilt: -7, lean: -5, crouch: 0.6 }).expr('curious'); await sleep(450);
+  hero.set({ armL: 50 }); await sleep(550);
+  hero.set({ rummage: 1 }); await sleep(900);
+  // rút quà ra khỏi miệng túi (quà bám theo găng)
+  hero.set({ rummage: 0, gift: 1, armL: 95, lookY: -0.2, lookX: -0.6, tilt: -3, lean: -2, crouch: 0.2 }).expr('wow'); await sleep(650);
+  // ôm quà trước ngực, khoe với người xem
+  hero.set({ giftK: 1, armL: -22, armR: -22, lean: 0, crouch: 0, tilt: 0, lookX: 0, lookY: 0.4 }); await sleep(800);
+  hero.set({ giftUp: 1, armL: 2, armR: 2, lookY: 0.1 }).expr('happy').jump(14); await sleep(1300);
+  hero.set({ giftUp: 0, armL: -22, armR: -22, lookY: 0.2 }).expr('smile').giftReady(true);   // quà nhún nhẹ, lấp lánh
+  els.hit.classList.add('on');
+  later(() => { if (scene === 4 && !busy) pointAt(els.hit); }, 2000);   // chưa chạm thì hiện tay chỉ
 }
 
-function flyGift() {
-  const g = els.gift;
-  show(g);
-  anim('jump');
-  later(() => els.sack.classList.add('out'), 900);
-  later(() => anim('idle'), 900 * 3);
-
-  const ready = () => { g.classList.add('ready'); later(() => { if (!busy) pointAt(g); }, 2200); };
-  if (reduced || !g.animate) { ready(); return; }
-
-  const a = els.sack.getBoundingClientRect();
-  const b = g.getBoundingClientRect();
-  const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-  const dy = a.top + a.height * 0.3 - (b.top + b.height / 2);
-  const lift = b.height * 1.6;
-  const fly = g.animate([
-    { transform: `translate(${dx}px, ${dy}px) scale(.25) rotate(0deg)`, opacity: 0 },
-    { offset: 0.15, opacity: 1 },
-    { offset: 0.5, transform: `translate(${dx * 0.5}px, ${dy - lift}px) scale(.8) rotate(-14deg)` },
-    { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1 },
-  ], { duration: 1800, easing: 'cubic-bezier(.4,.1,.3,1)' });
-  fly.onfinish = ready;
-}
-
-function onGiftTap() {
-  if (scene !== 4 || !els.gift.classList.contains('ready') || busy) return;
+/* Chạm hộp quà → nắp bật, pháo giấy, Pin nhảy mừng (túi đứng yên), hiện thẻ kết quả */
+async function onGiftTap() {
+  if (scene !== 4 || busy || !els.hit.classList.contains('on')) return;
   busy = true;
   hidePointer();
-  els.gift.classList.add('opened');
-  anim('jump');
-  later(() => els.gift.classList.add('gone'), 900);
-  later(showResult, 1500);
-  later(() => anim('idle'), 900 * 4);
+  els.hit.classList.remove('on');
+  hero.giftReady(false).set({ giftOpen: 1 }).expr('wow');
+  els.hero.classList.remove('burst'); void els.hero.offsetWidth; els.hero.classList.add('burst');
+  await sleep(500);
+  hero.set({ gift: 0, armL: 160, armR: 160 }).expr('happy').jump(40);
+  later(showResult, 1100);
+  await sleep(900);
+  hero.jump(30); await sleep(900);
+  hero.set({ armL: 6, armR: 6 }).expr('smile');
 }
 
 function showResult() {
   makeQR(CONTENT.finalLink);
   pickSide(els.result);
   show(els.result);
+}
+
+/* Xem lại: reset mọi thứ, quay về cảnh 1 (nhạc và tuyết vẫn chạy) */
+function replay() {
+  clearTimers();
+  token++;
+  busy = false;
+  els.dim.classList.remove('on');
+  hidePointer();
+  [els.btnSurprise, els.letter, els.result].forEach((e) => show(e, false));
+  els.letter.removeAttribute('style');
+  els.hit.classList.remove('on');
+  els.hero.classList.remove('burst', 'fade', 'in');
+  els.envelope.removeAttribute('style');
+  [els.letterTo, els.letterSign, ...els.letterBody.children].forEach((e) => e.classList.remove('on'));
+  resetHero();
+  if (music && !muted && music.paused) music.play().catch(() => {});
+  scene = -1;
+  goTo(1);
 }
 
 function makeQR(url) {
@@ -499,139 +531,6 @@ function makeQR(url) {
   q.make();
   els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
 }
-
-/* Xem lại: reset mọi thứ, quay về cảnh 1 (nhạc vẫn chạy) */
-function replay() {
-  clearTimers();
-  busy = false;
-  if (leafAnim) { leafAnim.cancel(); leafAnim = null; }
-  els.dim.classList.remove('on');
-  hidePointer();
-  [els.btnSurprise, els.letter, els.result, els.gift].forEach((e) => show(e, false));
-  els.letter.removeAttribute('style');
-  els.gift.className = 'gift';
-  if (els.gift.getAnimations) els.gift.getAnimations().forEach((a) => a.cancel());
-  els.envelope.className = 'envelope';
-  els.sack.className = 'sack';
-  els.hero.className = 'hero';
-  void els.hero.offsetWidth;      // để animation đi vào chạy lại từ đầu
-  [els.letterTo, els.letterSign, ...els.letterBody.children].forEach((e) => e.classList.remove('on'));
-  if (music && !muted && music.paused) music.play().catch(() => {});
-  scene = -1;
-  goTo(1);
-}
-
-/* ===== Đu quay: vẽ bằng canvas đè lên ảnh nền (đu quay gốc đã được xoá khỏi ảnh),
-   toạ độ theo ảnh gốc 1000×572. Cabin luôn treo thẳng đứng. ===== */
-const WHEEL = {
-  box: { x: 415, y: 30, w: 360, h: 395 },          // vùng canvas trên ảnh nền
-  F: [548, 237], d: [70, -14],                      // tâm mặt trước, độ lệch mặt sau
-  u: [118, 6], v: [24, -183],                        // trục elip (bán kính vành ngoài)
-  spokes: 16, cabins: 12, inner: .62, hub: .22, hubLen: .75,
-  speed: 2 * Math.PI / 80,                           // 80 giây một vòng
-  c: { rim: '#e48f59', rimLit: '#f3ab6c', rimBack: '#d9844f', spoke: '#f2b263', hubFace: '#f0b955', hubSide: '#f7d877',
-       hubEdge: '#d9973f', blue: '#2f63b5', blueDark: '#24478a', cream: '#fff6e4', bulb: '#ffffff' }
-};
-function drawWheel(g, phase, scale) {
-  const W = WHEEL, b = W.box, c = W.c;
-  g.save(); g.scale(scale, scale); g.translate(-b.x, -b.y);
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  const P = (back, r, t) => [W.F[0] + (back ? W.d[0] : 0) + r * (Math.cos(t) * W.u[0] + Math.sin(t) * W.v[0]),
-                             W.F[1] + (back ? W.d[1] : 0) + r * (Math.cos(t) * W.u[1] + Math.sin(t) * W.v[1])];
-  const ang = i => phase + i * 2 * Math.PI / W.spokes;
-  const line = (a, z, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(z[0], z[1]); g.stroke(); };
-  const poly = (back, r, w, col, dy = 0) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath();
-    for (let i = 0; i <= W.spokes; i++) { const q = P(back, r, ang(i)); i ? g.lineTo(q[0], q[1] + dy) : g.moveTo(q[0], q[1] + dy); }
-    g.stroke(); };
-  const face = (back) => {
-    const col = back ? c.rimBack : c.rim;
-    for (let i = 0; i < W.spokes; i++) {
-      const t = ang(i);
-      line(P(back, W.hub, t), P(back, 1, t), 2.4, back ? c.rimBack : c.spoke);
-    }
-    poly(back, W.inner, 3, col);
-    poly(back, 1, 5.2, col);
-    if (!back) { poly(back, 1, 2, c.rimLit, -1.2); poly(back, W.inner, 1.2, c.rimLit, -.8); }
-  };
-  // Chân đế mặt sau
-  const H0 = W.F, H1 = [W.F[0] + W.d[0], W.F[1] + W.d[1]];
-  line(H1, [H1[0] - 40, 430], 5.5, c.rimBack); line(H1, [H1[0] + 36, 430], 5.5, c.rimBack);
-  face(true);
-  // Thanh nối hai mặt ở mỗi đỉnh vành
-  for (let i = 0; i < W.spokes; i++) { const t = ang(i); line(P(false, 1, t), P(true, 1, t), 2.2, c.rimBack); }
-  // Trục (hình trụ)
-  const hubPts = (back) => { const a = []; for (let i = 0; i < 24; i++) a.push(P(back, W.hub * 1.15, i * Math.PI / 12)); return a; };
-  const hf = hubPts(false), hb = hubPts(true).map((p, i) => [hf[i][0] + (p[0] - hf[i][0]) * W.hubLen, hf[i][1] + (p[1] - hf[i][1]) * W.hubLen]);
-  g.fillStyle = c.hubSide; g.beginPath();
-  // bao lồi đơn giản: nối điểm hai đáy theo thứ tự
-  const all = hf.concat(hb).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-  const cross = (o, a, z) => (a[0] - o[0]) * (z[1] - o[1]) - (a[1] - o[1]) * (z[0] - o[0]);
-  const lo = [], up = [];
-  for (const p of all) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-  for (const p of all.slice().reverse()) { while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
-  const hull = lo.slice(0, -1).concat(up.slice(0, -1));
-  hull.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill();
-  g.fillStyle = c.hubFace; g.beginPath(); hf.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill();
-  g.strokeStyle = c.hubEdge; g.lineWidth = 2; g.stroke();
-  // viền chấm trắng quanh mặt trục (quay theo)
-  for (let i = 0; i < 12; i++) { const t = phase + i * Math.PI / 6; const a = P(false, W.hub * 1.02, t), z = P(false, W.hub * 1.02, t + .22); line(a, z, 2.4, c.cream); }
-  // Cabin: treo giữa hai mặt, luôn thẳng đứng
-  const cab = [];
-  for (let i = 0; i < W.cabins; i++) {
-    const t = phase + (i + .5) * 2 * Math.PI / W.cabins;
-    const a = P(false, 1, t), z = P(true, 1, t);
-    cab.push([(a[0] + z[0]) / 2, (a[1] + z[1]) / 2]);
-  }
-  cab.sort((p, q) => p[1] - q[1]).forEach(p => drawCabin(g, p[0], p[1], c, 1.3));
-  face(false);
-  // Bóng đèn
-  g.fillStyle = c.bulb;
-  for (let i = 0; i < W.spokes; i++) {
-    const t = ang(i);
-    for (const r of [1, W.inner]) { const q = P(false, r, t); g.beginPath(); g.arc(q[0], q[1] - 1, r === 1 ? 2.3 : 1.7, 0, 7); g.fill(); }
-  }
-  // Chân đế mặt trước
-  line(H0, [H0[0] - 40, 432], 6, c.rim); line(H0, [H0[0] + 34, 432], 6, c.rim);
-  g.restore();
-}
-function drawCabin(g, x, y, c, k) {
-  g.save(); g.translate(x, y); g.scale(k, k);
-  // thanh treo
-  g.strokeStyle = c.cream; g.lineWidth = 1.2;
-  g.beginPath(); g.moveTo(-11, 3); g.lineTo(-11, 15); g.moveTo(11, 3); g.lineTo(11, 15); g.moveTo(0, 3); g.lineTo(0, 13); g.stroke();
-  // mái
-  g.fillStyle = c.rim; g.beginPath(); g.moveTo(-17, 2); g.lineTo(17, 2); g.lineTo(15, 5.5); g.lineTo(-15, 5.5); g.closePath(); g.fill();
-  g.fillStyle = c.blue; g.fillRect(-17, -1.2, 34, 3.4);
-  g.fillStyle = c.cream; for (let i = -14; i <= 14; i += 7) { g.beginPath(); g.arc(i, .5, .9, 0, 7); g.fill(); }
-  // gầu
-  g.fillStyle = c.blueDark; g.beginPath(); g.moveTo(-15, 15); g.lineTo(-4, 15); g.quadraticCurveTo(-4, 24, -15, 24); g.closePath(); g.fill();
-  g.fillStyle = c.rim; g.beginPath(); g.moveTo(-6, 13.5); g.lineTo(15, 13.5); g.lineTo(15, 20); g.quadraticCurveTo(14, 31, 2, 31); g.lineTo(-6, 31);
-  g.quadraticCurveTo(-15, 30, -15, 24); g.quadraticCurveTo(-5, 25, -6, 13.5); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(0,0,0,.08)'; g.beginPath(); g.moveTo(8, 13.5); g.lineTo(15, 13.5); g.lineTo(15, 20); g.quadraticCurveTo(14, 31, 2, 31); g.lineTo(8, 31); g.closePath(); g.fill();
-  g.fillStyle = c.cream; for (const [px, py] of [[-12, 23.5], [-8, 18], [-5.5, 14]]) { g.beginPath(); g.arc(px, py, .9, 0, 7); g.fill(); }
-  g.restore();
-}
-
-let wheelCtx = null, wheelScale = 1, wheelLast = 0;
-const wheelStart = performance.now();
-function sizeWheel() {
-  const c = $('#wheel');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-  const w = c.clientWidth;
-  c.width = Math.round(w * dpr);
-  c.height = Math.round(c.clientHeight * dpr);
-  wheelScale = c.width / WHEEL.box.w;
-  wheelCtx = c.getContext('2d');
-}
-function wheelTick(t) {
-  requestAnimationFrame(wheelTick);
-  if (t - wheelLast < 33) return;            // ~30 khung/giây là đủ cho chuyển động chậm
-  wheelLast = t;
-  const g = wheelCtx;
-  g.clearRect(0, 0, g.canvas.width, g.canvas.height);
-  drawWheel(g, ((t - wheelStart) / 1000) * WHEEL.speed, wheelScale);
-}
-function startWheel() { sizeWheel(); requestAnimationFrame(wheelTick); }
 
 /* ===== Tuyết (canvas, chậm & nhẹ) ===== */
 const flakes = [];

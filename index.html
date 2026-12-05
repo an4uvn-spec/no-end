@@ -5,66 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#1cb4f0">
+  <meta name="theme-color" content="#7ccaf4">
   <title>Giáng Sinh An Lành 2026</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body data-scene="loading">
 
-  <div id="bg" aria-hidden="true">
-    <div class="bg-fit"><div class="bg-move">
-      <img src="assets/bg/town.jpg" alt="">
-      <canvas id="wheel"></canvas>
-      <img class="bg-fg" src="assets/bg/town-fg.png" alt="">
-    </div></div>
-  </div>
-  <canvas id="snow" aria-hidden="true"></canvas>
+  <!-- Nền vector (backdrop.js): cùng khung 16:9 với sân khấu, vẽ tràn ra ngoài để phủ viền -->
+  <div id="bg" aria-hidden="true"><div class="bg-box" id="bg-box"></div></div>
   <div id="dim" aria-hidden="true"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
   <div id="veil" aria-hidden="true"></div>
 
   <main id="stage">
 
-    <!-- Nhân vật (sprite sheet tách từ clip, chạy bằng JS) -->
+    <!-- Pin (pin.js). Vùng chạm #hit đặt ở trước ngực: phong bì / hộp quà trên tay -->
     <div id="hero" class="hero" aria-hidden="true">
-      <div class="hero-shadow"></div>
-      <!-- Đồ trên tay: nằm SAU sprite để bàn tay đè lên mép phong bì -->
-      <div class="hand-slot">
-        <!-- Phong bì -->
-        <div id="envelope" class="envelope" role="button" aria-label="Mở thiệp">
-          <svg viewBox="0 0 120 84" overflow="visible">
-            <rect x="1.5" y="7.5" width="117" height="75" rx="9" fill="#f3e2c3" stroke="#d9bf94" stroke-width="3"/>
-            <path class="env-flap-open" d="M3 14 L60 -26 L117 14 Z" fill="#ffe7bd" stroke="#d9bf94" stroke-width="3" stroke-linejoin="round"/>
-            <g class="env-paper">
-              <rect x="12" y="10" width="96" height="64" rx="6" fill="#fff" stroke="#eadcc2" stroke-width="2"/>
-              <path d="M26 26 H94 M26 37 H82 M26 48 H88" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/>
-            </g>
-            <path d="M1.5 30 L60 58 L118.5 30 V73.5 Q118.5 82.5 109.5 82.5 H10.5 Q1.5 82.5 1.5 73.5 Z" fill="#fffaf0" stroke="#d9bf94" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M8 76 L46 52 M112 76 L74 52" stroke="#efdfc2" stroke-width="3" stroke-linecap="round"/>
-            <g class="env-flap-closed">
-              <path d="M3 10 L60 50 L117 10 Q117 7.5 110 7.5 H10 Q3 7.5 3 10 Z" fill="#ffefd2" stroke="#d9bf94" stroke-width="3" stroke-linejoin="round"/>
-              <circle cx="60" cy="46" r="12" fill="#ff7a59" stroke="#e0583a" stroke-width="2.5"/>
-              <path d="M60 38.5 l2.4 5 5.4 .7 -4 3.7 1.1 5.4 -4.9 -2.7 -4.9 2.7 1.1 -5.4 -4 -3.7 5.4 -.7z" fill="#fff"/>
-            </g>
-          </svg>
-        </div>
-      </div>
-      <div class="hero-sprite" id="hero-sprite"></div>
-      <!-- Túi quà -->
-      <div id="sack" class="sack" aria-hidden="true">
-        <svg viewBox="0 0 120 120">
-          <path d="M40 34 Q40 10 60 10 Q80 10 80 34" fill="none" stroke="#a0673f" stroke-width="6" stroke-linecap="round"/>
-          <path d="M22 34 H98 L106 112 Q106 116 102 116 H18 Q14 116 14 112 Z" fill="#ffd23f" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M84 34 H98 L106 112 Q106 116 102 116 H90 Z" fill="#f5bd00"/>
-          <path d="M22 34 H98 L99.5 48 H20.5 Z" fill="#ffe27a" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
-          <circle cx="40" cy="41" r="3" fill="#a0673f"/><circle cx="80" cy="41" r="3" fill="#a0673f"/>
-          <circle cx="52" cy="80" r="17" fill="#fff"/>
-          <path d="M52 69 l3.2 6.6 7.2 1 -5.2 5 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5 7.2 -1z" fill="#ff7a59"/>
-        </svg>
-      </div>
+      <div id="pin" class="pin"></div>
+      <div id="hit" class="hit" role="button" aria-label="Chạm vào món đồ trên tay"></div>
+      <div class="sparkles" aria-hidden="true"></div>
     </div>
+
+    <!-- Phong bì đang rơi (khi đáp xuống thì Pin cầm bản giống hệt) -->
+    <div id="envelope" class="envelope" aria-hidden="true"><svg id="env-svg" viewBox="-35 175 70 50" overflow="visible"></svg></div>
 
     <!-- Cảnh 0 -->
     <section id="gate" class="gate">
@@ -98,27 +64,6 @@
         <button id="btn-surprise" class="btn btn-primary btn-small letter-cta"></button>
       </div>
     </article>
-
-    <!-- Hộp quà -->
-    <div id="gift" class="gift" role="button" aria-label="Mở hộp quà">
-      <div class="gift-bounce">
-        <svg viewBox="0 0 120 130" overflow="visible">
-          <ellipse cx="60" cy="125" rx="46" ry="6" fill="#2a4a6a" opacity=".18"/>
-          <rect x="14" y="58" width="92" height="64" rx="9" fill="#fff" stroke="#c9d6e4" stroke-width="3"/>
-          <path d="M84 58 H97 Q106 58 106 67 V113 Q106 122 97 122 H84 Z" fill="#e8eff7"/>
-          <g fill="#8fd0f5"><circle cx="30" cy="78" r="4"/><circle cx="36" cy="104" r="4"/><circle cx="88" cy="84" r="4"/><circle cx="84" cy="108" r="4"/></g>
-          <rect x="51" y="58" width="18" height="64" fill="#ff6b5b"/>
-          <g class="gift-lid">
-            <rect x="7.5" y="40.5" width="105" height="23" rx="8" fill="#fff" stroke="#c9d6e4" stroke-width="3"/>
-            <rect x="49" y="40" width="22" height="24" fill="#ff6b5b"/>
-            <path d="M60 41 C42 10 16 22 30 36 C36 42 50 42 60 41 Z" fill="#ff6b5b" stroke="#e0503f" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M60 41 C78 10 104 22 90 36 C84 42 70 42 60 41 Z" fill="#ff6b5b" stroke="#e0503f" stroke-width="2.5" stroke-linejoin="round"/>
-            <circle cx="60" cy="39" r="8" fill="#e0503f"/>
-          </g>
-        </svg>
-      </div>
-      <div class="sparkles" aria-hidden="true"></div>
-    </div>
 
     <!-- Thẻ kết quả -->
     <article id="result" class="panel result">
@@ -161,6 +106,8 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
+  <script src="backdrop.js" defer></script>
+  <script src="pin.js" defer></script>
   <script src="main.js" defer></script>
 </body>
 </html>
