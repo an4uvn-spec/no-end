@@ -459,7 +459,9 @@ body.reduced .tw { animation-duration: 3.6s; }
 .letter .panel-head { height: calc(9.5 * var(--qh)); gap: calc(1 * var(--qw)); padding: 0 calc(1.8 * var(--qw)); }
 .letter .panel-icon { width: calc(6 * var(--qh)); height: calc(6 * var(--qh)); }
 .letter .panel-head h2 { font-size: clamp(16px, calc(4.8 * var(--qh)), 25px); }
-.letter .panel-body { padding: calc(2 * var(--qh)) calc(2.2 * var(--qw)) calc(2.4 * var(--qh)); }
+/* thân thư cao theo nội dung: flex: 1 + min-height: 0 trong khung max-content làm Safari co thân thư về 0 */
+.letter .panel-body { flex: none; padding: calc(2 * var(--qh)) calc(2.2 * var(--qw)) calc(2.4 * var(--qh)); }
+.letter .letter-body { flex: none; }
 .letter .letter-to { font-size: clamp(13px, calc(3.9 * var(--qh)), 19px); margin-bottom: calc(.3 * var(--qh)); }
 .letter .letter-body { font-size: clamp(11.5px, calc(3 * var(--qh)), 14px); line-height: 1.45; }
 .letter .letter-sign { font-size: clamp(12px, calc(3.5 * var(--qh)), 17px); }
