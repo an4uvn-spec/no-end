@@ -50,24 +50,34 @@ button, a { font: inherit; touch-action: manipulation; }
 
 /* ===== Nền ảnh + máy quay trôi chậm ===== */
 #bg { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; }
-#bg img {
-  width: 100%; height: 100%;
-  object-fit: cover;
-  object-position: 50% 62%;
-  display: block;
+/* Khung ảnh nền phủ kín màn (giống object-fit: cover, neo 50% 62%) — đu quay + tiền cảnh đặt theo % của ảnh */
+.bg-fit {
+  position: absolute; left: 50%; top: 62%;
+  width: max(100vw, 100vh * 1000 / 572);
+  height: max(100vh, 100vw * 572 / 1000);
+  transform: translate(-50%, -62%);
+}
+@supports (height: 100dvh) {
+  .bg-fit { width: max(100vw, 100dvh * 1000 / 572); height: max(100dvh, 100vw * 572 / 1000); }
+}
+.bg-move {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
   transform: scale(1.12);
   transition: transform 3.2s var(--ease-soft);
 }
-body.moving #bg img { animation: drift 40s ease-in-out infinite alternate; }
+.bg-move img:first-child { width: 100%; height: 100%; display: block; }
+/* Vùng đu quay trên ảnh gốc 1000×572: x 415, y 30, rộng 360, cao 395 */
+#wheel, .bg-fg { position: absolute; left: 41.5%; top: 5.245%; width: 36%; height: 69.056%; }
+body.moving .bg-move { animation: drift 40s ease-in-out infinite alternate; }
 @keyframes drift {
   from { transform: scale(1.06) translate(0, 0); }
   to   { transform: scale(1.06) translate(-2.2%, -.6%); }
 }
 
-#snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+#snow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 
 #dim {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none;
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, rgba(20, 60, 100, 0), rgba(20, 60, 100, .28));
   opacity: 0; transition: opacity 1.2s ease;
 }
@@ -164,16 +174,25 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   height: calc(52 * var(--qh));
   width: calc(52 * var(--qh) * 140 / 330);
   opacity: 0;
-  transform: translateY(calc(60 * var(--qh)));
   pointer-events: none;
 }
-.hero.in { opacity: 1; animation: hero-in 1.2s var(--ease-pop) both; }
-.hero.shown { opacity: 1; transform: none; }
-@keyframes hero-in {
-  0% { opacity: 0; transform: translateY(calc(50 * var(--qh))) scale(.9); }
-  50% { opacity: 1; }
-  100% { opacity: 1; transform: none; }
+.hero.walking { opacity: 1; animation: walk-in 3.2s cubic-bezier(.3, .55, .45, 1) both; }
+.hero.shown { opacity: 1; }
+@keyframes walk-in {
+  from { transform: translateX(calc(-15 * var(--qw) - 120%)); }
+  to   { transform: none; }
 }
+/* nhún theo bước chân khi đi */
+.hero.walking .hero-sprite { animation: step .44s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes step {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-2.2%) rotate(2deg); }
+  50% { transform: translateY(0) rotate(0); }
+  75% { transform: translateY(-2.2%) rotate(-1.5deg); }
+}
+/* nhún nhẹ khi đỡ được phong bì */
+.hero.catch .hero-sprite { animation: catch .6s ease-out; transform-origin: 50% 100%; }
+@keyframes catch { 0%, 100% { transform: none; } 35% { transform: scale(1.03, .96); } 70% { transform: scale(.99, 1.02); } }
 .hero-shadow {
   position: absolute;
   left: 8%; right: 8%; bottom: -1%;
@@ -183,33 +202,37 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
 }
 .hero-sprite {
   position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 1;
   background-repeat: no-repeat;
   background-position: 0 0;
 }
 
-/* ===== Đồ vật trên tay (nhỏ, vừa tay nhân vật) ===== */
+/* ===== Đồ vật trên tay: bàn tay phải ở khoảng (88%, 90%) của khung sprite =====
+   Phong bì nằm dưới lớp sprite nên bàn tay đè lên mép trái của nó. */
 .hand-slot {
   position: absolute;
-  left: 50%;
-  top: 80%;
-  width: 52%;
-  transform: translate(-50%, -50%);
+  left: 80%;
+  top: 86%;
+  width: 50%;
+  transform: translateY(-50%) rotate(-10deg);
+  transform-origin: 10% 50%;
+  z-index: 0;
 }
 .envelope { position: relative; width: 100%; padding-top: 70%; opacity: 0; pointer-events: none; }
+/* vùng chạm rộng hơn hình (≥ 44px) */
+.envelope::before { content: ''; position: absolute; left: -30%; right: -30%; top: -40%; bottom: -40%; }
 .envelope svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 calc(.5 * var(--qh)) calc(.5 * var(--qh)) rgba(90, 60, 30, .22)); }
-.envelope.falling { opacity: 1; animation: fall 4.4s cubic-bezier(.35, .1, .4, 1) both; }
-@keyframes fall {
-  0%   { transform: translate(calc(16 * var(--qw)), calc(-96 * var(--qh))) rotate(-18deg); }
-  20%  { transform: translate(calc(5 * var(--qw)), calc(-76 * var(--qh))) rotate(14deg); }
-  40%  { transform: translate(calc(14 * var(--qw)), calc(-56 * var(--qh))) rotate(-12deg); }
-  60%  { transform: translate(calc(3 * var(--qw)), calc(-36 * var(--qh))) rotate(10deg); }
-  80%  { transform: translate(calc(7 * var(--qw)), calc(-14 * var(--qh))) rotate(-6deg); }
-  100% { transform: translate(0, 0) rotate(0); }
-}
+.envelope.falling { opacity: 1; }
 .envelope.landed { opacity: 1; pointer-events: auto; cursor: pointer; animation: settle .6s ease-out; }
 @keyframes settle { 0% { transform: translateY(-6%); } 50% { transform: translateY(3%); } 100% { transform: none; } }
-.envelope.landed.ready { animation: nudge 2.4s ease-in-out infinite; }
-@keyframes nudge { 0%, 100% { transform: rotate(0); } 10% { transform: rotate(-6deg); } 20% { transform: rotate(6deg); } 30% { transform: rotate(0); } }
+.envelope.landed.ready { animation: wiggle 2.6s ease-in-out infinite; transform-origin: 15% 50%; }
+@keyframes wiggle {
+  0%, 62%, 100% { transform: rotate(0) scale(1); }
+  68% { transform: rotate(-7deg) scale(1.06); }
+  76% { transform: rotate(6deg) scale(1.06); }
+  84% { transform: rotate(-4deg) scale(1.03); }
+  92% { transform: rotate(2deg); }
+}
 
 .envelope svg g, .envelope svg path { transform-box: view-box; }
 .env-flap-closed { transform-origin: 60px 8px; transition: transform .5s ease-in; }
@@ -222,45 +245,25 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
 .envelope.away { opacity: 0 !important; transform: scale(.6) !important; transition: opacity .6s ease, transform .6s ease; animation: none; }
 
 .sack {
-  position: absolute; left: 50%; top: 50%;
-  width: 112%;
-  transform: translate(-50%, -66%) scale(0);
+  position: absolute; left: 88%; bottom: 0;
+  width: 62%;
+  z-index: 2;
+  transform-origin: 50% 100%;
+  transform: scale(0);
   opacity: 0;
   transition: transform .8s var(--ease-pop), opacity .4s ease;
 }
 .sack svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 calc(.5 * var(--qh)) calc(.5 * var(--qh)) rgba(90, 60, 0, .2)); }
-.sack.in { opacity: 1; transform: translate(-50%, -66%) scale(1); }
+.sack.in { opacity: 1; transform: scale(1); }
 .sack.shake { animation: shake .5s ease-in-out 3; }
 @keyframes shake {
-  0%, 100% { transform: translate(-50%, -66%) rotate(0); }
-  25% { transform: translate(-50%, -66%) rotate(-8deg); }
-  75% { transform: translate(-50%, -66%) rotate(8deg); }
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-7deg) scale(1.03, .97); }
+  75% { transform: rotate(7deg) scale(1.03, .97); }
 }
-.sack.out { opacity: 0; transform: translate(-50%, -40%) scale(.5); transition: transform .7s ease, opacity .7s ease; }
+.sack.out { opacity: 0; transform: scale(.4); transition: transform .7s ease, opacity .7s ease; }
 
-/* ===== Gợi ý "chạm để tiếp tục" ===== */
-.hint {
-  position: absolute;
-  left: 50%;
-  bottom: calc(6 * var(--qh));
-  transform: translate(-50%, calc(2 * var(--qh)));
-  padding: .45em 1.3em .3em;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .94);
-  color: var(--brown);
-  font-family: var(--round);
-  font-weight: 700;
-  font-size: clamp(14px, calc(4.4 * var(--qh)), 20px);
-  white-space: nowrap;
-  box-shadow: 0 3px 0 var(--paper-edge), 0 8px 18px rgba(20, 60, 90, .16);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .8s ease, transform .8s var(--ease-soft);
-}
-.hint.show { opacity: 1; transform: translate(-50%, 0); animation: pulse 2s ease-in-out infinite .8s; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .65; } }
-
-/* ===== Tay chỉ + nhãn trỏ vào vật cần chạm ===== */
+/* ===== Tay chỉ trỏ vào vật cần chạm (không có chữ) ===== */
 .pointer {
   position: absolute;
   width: 0; height: 0;
@@ -294,43 +297,18 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   filter: drop-shadow(0 calc(.5 * var(--qh)) calc(.6 * var(--qh)) rgba(40, 30, 20, .3));
 }
 .pointer.show .pointer-hand { animation: tap 1.6s ease-in-out infinite; }
+/* vật ở sát đáy màn hình: tay chỉ từ trên xuống */
+.pointer.from-top .pointer-hand { animation-name: tap-down; }
+@keyframes tap-down {
+  0%, 100% { transform: translate(-46%, calc(-2.5 * var(--qh))) rotate(160deg); }
+  40% { transform: translate(-46%, 0) rotate(160deg) scale(.92); }
+  55% { transform: translate(-46%, calc(-2.5 * var(--qh))) rotate(160deg); }
+}
 @keyframes tap {
   0%, 100% { transform: translate(-46%, calc(2.5 * var(--qh))) rotate(-18deg); }
   40% { transform: translate(-46%, 0) rotate(-18deg) scale(.92); }
   55% { transform: translate(-46%, calc(2.5 * var(--qh))) rotate(-18deg); }
 }
-
-.tip {
-  position: absolute;
-  z-index: 6;
-  transform: translate(calc(2 * var(--qw)), -50%);
-  padding: .4em 1.1em .25em;
-  border: 0;
-  border-radius: 999px;
-  background: #fff;
-  color: var(--brown);
-  font-family: var(--round);
-  font-weight: 800;
-  font-size: clamp(14px, calc(4.4 * var(--qh)), 20px);
-  white-space: nowrap;
-  box-shadow: 0 3px 0 var(--paper-edge), 0 8px 18px rgba(20, 60, 90, .2);
-  opacity: 0;
-  pointer-events: none;
-  cursor: pointer;
-  transition: opacity .6s ease, transform .6s var(--ease-pop);
-}
-/* mũi nhọn chỉ sang trái, về phía vật cần chạm */
-.tip::before {
-  content: '';
-  position: absolute;
-  left: calc(-.8 * var(--qh)); top: 50%;
-  width: calc(2 * var(--qh)); height: calc(2 * var(--qh));
-  background: #fff;
-  border-radius: calc(.3 * var(--qh));
-  transform: translateY(-50%) rotate(45deg);
-}
-.tip.show { opacity: 1; transform: translate(0, -50%); pointer-events: auto; animation: nudge-x 2s ease-in-out infinite .6s; }
-@keyframes nudge-x { 0%, 100% { transform: translate(0, -50%); } 50% { transform: translate(calc(.8 * var(--qw)), -50%); } }
 
 /* ===== Thẻ (thiệp + kết quả) — kiểu bảng UI trong game ===== */
 .panel {
@@ -552,7 +530,29 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
 @media (orientation: portrait) { #rotate { display: flex; } }
 
 /* ===== Giảm chuyển động: bỏ tuyết/rơi/bay, giữ nhân vật cử động và các hiệu ứng mờ dần ===== */
-body.reduced #bg img { animation: none !important; transform: none; transition: none; }
-body.reduced .envelope.falling { animation: fade-in 1.2s ease both; }
-body.reduced .hero.in { animation: fade-in 1s ease both; }
+body.reduced .bg-move { animation: none !important; transform: none; transition: none; }
+body.reduced .hero.walking { animation: fade-in 1s ease both; }
+body.reduced .hero.walking .hero-sprite, body.reduced .hero.catch .hero-sprite { animation: none; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ===== Thiệp: nhỏ hơn 30% so với bảng kết quả, cao theo nội dung ===== */
+.panel.letter {
+  /* căn giữa theo chiều dọc, cao theo nội dung */
+  top: 0; bottom: 0;
+  margin: auto 0;
+  right: calc(8 * var(--qw));
+  width: calc(34 * var(--qw));
+  height: -webkit-max-content;
+  height: max-content;
+  max-height: calc(92 * var(--qh));
+  border-radius: calc(2.6 * var(--qh));
+}
+.panel.letter.side-left { right: auto; left: calc(8 * var(--qw)); }
+.letter .panel-head { height: calc(9.5 * var(--qh)); gap: calc(1 * var(--qw)); padding: 0 calc(1.8 * var(--qw)); }
+.letter .panel-icon { width: calc(6 * var(--qh)); height: calc(6 * var(--qh)); }
+.letter .panel-head h2 { font-size: clamp(16px, calc(4.8 * var(--qh)), 25px); }
+.letter .panel-body { padding: calc(2 * var(--qh)) calc(2.2 * var(--qw)) calc(2.4 * var(--qh)); }
+.letter .letter-to { font-size: clamp(13px, calc(3.9 * var(--qh)), 19px); margin-bottom: calc(.3 * var(--qh)); }
+.letter .letter-body { font-size: clamp(11.5px, calc(3 * var(--qh)), 14px); line-height: 1.45; }
+.letter .letter-sign { font-size: clamp(12px, calc(3.5 * var(--qh)), 17px); }
+.letter .letter-cta { margin-top: calc(1.4 * var(--qh)); }

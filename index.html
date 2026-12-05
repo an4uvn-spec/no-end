@@ -14,7 +14,13 @@
 </head>
 <body data-scene="loading">
 
-  <div id="bg" aria-hidden="true"><img src="assets/bg/town.jpg" alt=""></div>
+  <div id="bg" aria-hidden="true">
+    <div class="bg-fit"><div class="bg-move">
+      <img src="assets/bg/town.jpg" alt="">
+      <canvas id="wheel"></canvas>
+      <img class="bg-fg" src="assets/bg/town-fg.png" alt="">
+    </div></div>
+  </div>
   <canvas id="snow" aria-hidden="true"></canvas>
   <div id="dim" aria-hidden="true"></div>
   <div id="veil" aria-hidden="true"></div>
@@ -24,7 +30,7 @@
     <!-- Nhân vật (sprite sheet tách từ clip, chạy bằng JS) -->
     <div id="hero" class="hero" aria-hidden="true">
       <div class="hero-shadow"></div>
-      <div class="hero-sprite" id="hero-sprite"></div>
+      <!-- Đồ trên tay: nằm SAU sprite để bàn tay đè lên mép phong bì -->
       <div class="hand-slot">
         <!-- Phong bì -->
         <div id="envelope" class="envelope" role="button" aria-label="Mở thiệp">
@@ -44,18 +50,19 @@
             </g>
           </svg>
         </div>
-        <!-- Túi quà -->
-        <div id="sack" class="sack" aria-hidden="true">
-          <svg viewBox="0 0 120 120">
-            <path d="M40 34 Q40 10 60 10 Q80 10 80 34" fill="none" stroke="#a0673f" stroke-width="6" stroke-linecap="round"/>
-            <path d="M22 34 H98 L106 112 Q106 116 102 116 H18 Q14 116 14 112 Z" fill="#ffd23f" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M84 34 H98 L106 112 Q106 116 102 116 H90 Z" fill="#f5bd00"/>
-            <path d="M22 34 H98 L99.5 48 H20.5 Z" fill="#ffe27a" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
-            <circle cx="40" cy="41" r="3" fill="#a0673f"/><circle cx="80" cy="41" r="3" fill="#a0673f"/>
-            <circle cx="52" cy="80" r="17" fill="#fff"/>
-            <path d="M52 69 l3.2 6.6 7.2 1 -5.2 5 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5 7.2 -1z" fill="#ff7a59"/>
-          </svg>
-        </div>
+      </div>
+      <div class="hero-sprite" id="hero-sprite"></div>
+      <!-- Túi quà -->
+      <div id="sack" class="sack" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <path d="M40 34 Q40 10 60 10 Q80 10 80 34" fill="none" stroke="#a0673f" stroke-width="6" stroke-linecap="round"/>
+          <path d="M22 34 H98 L106 112 Q106 116 102 116 H18 Q14 116 14 112 Z" fill="#ffd23f" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M84 34 H98 L106 112 Q106 116 102 116 H90 Z" fill="#f5bd00"/>
+          <path d="M22 34 H98 L99.5 48 H20.5 Z" fill="#ffe27a" stroke="#d9a300" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="40" cy="41" r="3" fill="#a0673f"/><circle cx="80" cy="41" r="3" fill="#a0673f"/>
+          <circle cx="52" cy="80" r="17" fill="#fff"/>
+          <path d="M52 69 l3.2 6.6 7.2 1 -5.2 5 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5 7.2 -1z" fill="#ff7a59"/>
+        </svg>
       </div>
     </div>
 
@@ -66,9 +73,7 @@
       <button id="btn-start" class="btn btn-primary"></button>
     </section>
 
-    <div id="hint" class="hint"></div>
-
-    <!-- Tay chỉ + nhãn: trỏ vào phong bì / hộp quà -->
+    <!-- Tay chỉ: trỏ vào phong bì / hộp quà (không kèm chữ) -->
     <div id="pointer" class="pointer" aria-hidden="true">
       <span class="pointer-ring"></span>
       <span class="pointer-ring r2"></span>
@@ -77,7 +82,6 @@
         <path d="M35 33v10 M44.5 35v8 M53.5 40v6" stroke="#5a4636" stroke-width="2.6" stroke-linecap="round"/>
       </svg>
     </div>
-    <button id="tip" class="tip"></button>
 
     <!-- Thiệp -->
     <article id="letter" class="panel letter" aria-live="polite">
