@@ -8,7 +8,7 @@ const CONTENT = {
   gateTitle: 'Giáng Sinh\n[An Lành]',
   startBtn: 'Chạm để bắt đầu 🎄',
   envelopeTo: 'Gửi {name}',      // chữ viết tay trên phong bì
-  ctaSurprise: 'Còn một bất ngờ nữa 🎁',
+  ctaSurprise: 'Hmm...có quên gì ko nhỉ?',
 
   letterTitle: 'Merry [Christmas]',
   letterTo: 'Gửi {name},',
@@ -22,12 +22,8 @@ const CONTENT = {
   ],
   signature: '— Với yêu thương 💝',
 
-  resultTitle: 'Quà cho [{name}]!',
-  resultSub: 'Một món quà nhỏ đang chờ bạn mở',
-  openBtn: 'Mở ngay ✨',
   replayBtn: 'Xem lại từ đầu',
-  resultNote: 'Hoặc chụp màn hình mã QR để mở sau',
-  finalLink: 'https://example.com',
+  finalLink: 'https://example.com',   // chạm hộp quà → mở thẳng link này
 };
 
 /* ===================================================== */
@@ -93,8 +89,7 @@ function init() {
     sparkles: $('#hero .sparkles'), pointer: $('#pointer'),
     letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
-    result: $('#result'), qr: $('#qr'),
-    btnStart: $('#btn-start'), btnOpen: $('#btn-open-link'), btnReplay: $('#btn-replay'),
+    btnStart: $('#btn-start'), btnReplay: $('#btn-replay'),
     audio: $('#audio-toggle'), stage: $('#stage'),
   });
 
@@ -143,11 +138,6 @@ function fillTexts() {
   els.letterTo.textContent = fill(CONTENT.letterTo);
   els.letterSign.textContent = fill(CONTENT.signature);
   els.btnSurprise.textContent = CONTENT.ctaSurprise;
-  setRich($('#result-title'), fill(CONTENT.resultTitle));
-  $('#result-sub').textContent = fill(CONTENT.resultSub);
-  $('#result-note').textContent = CONTENT.resultNote;
-  els.btnOpen.textContent = CONTENT.openBtn;
-  els.btnOpen.href = CONTENT.finalLink;
   els.btnReplay.textContent = CONTENT.replayBtn;
 
   els.letterBody.innerHTML = '';
@@ -483,26 +473,26 @@ async function enter4() {
   later(() => { if (scene === 4 && !busy) pointAt(els.hit); }, 2000);   // chưa chạm thì hiện tay chỉ
 }
 
-/* Chạm hộp quà → nắp bật, pháo giấy, Pin nhảy mừng (túi đứng yên), hiện thẻ kết quả */
-async function onGiftTap() {
+/* Chạm hộp quà → mở thẳng link đích ngay trong lần chạm (để Universal Link mở được app).
+   Nắp bật + pháo giấy chạy cùng lúc; nếu người xem quay lại trang thì Pin đang nhảy mừng
+   và có nút "Xem lại từ đầu". */
+function onGiftTap() {
   if (scene !== 4 || busy || !els.hit.classList.contains('on')) return;
   busy = true;
   hidePointer();
   els.hit.classList.remove('on');
   hero.giftReady(false).set({ giftOpen: 1 }).expr('wow');
   els.hero.classList.remove('burst'); void els.hero.offsetWidth; els.hero.classList.add('burst');
+  window.location.href = CONTENT.finalLink;
+  celebrate();
+}
+async function celebrate() {
   await sleep(500);
   hero.set({ gift: 0, armL: 160, armR: 160 }).expr('happy').jump(40);
-  later(showResult, 1100);
   await sleep(900);
   hero.jump(30); await sleep(900);
   hero.set({ armL: 6, armR: 6 }).expr('smile');
-}
-
-function showResult() {
-  makeQR(CONTENT.finalLink);
-  pickSide(els.result);
-  show(els.result);
+  show(els.btnReplay);
 }
 
 /* Xem lại: reset mọi thứ, quay về cảnh 1 (nhạc và tuyết vẫn chạy) */
@@ -512,7 +502,7 @@ function replay() {
   busy = false;
   els.dim.classList.remove('on');
   hidePointer();
-  [els.btnSurprise, els.letter, els.result].forEach((e) => show(e, false));
+  [els.btnSurprise, els.letter, els.btnReplay].forEach((e) => show(e, false));
   els.letter.removeAttribute('style');
   els.hit.classList.remove('on');
   els.hero.classList.remove('burst', 'fade', 'in');
@@ -524,13 +514,6 @@ function replay() {
   goTo(1);
 }
 
-function makeQR(url) {
-  if (typeof qrcode === 'undefined') { els.qr.textContent = 'QR'; return; }
-  const q = qrcode(0, 'M');
-  q.addData(url);
-  q.make();
-  els.qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-}
 
 /* ===== Tuyết (canvas, chậm & nhẹ) ===== */
 const flakes = [];

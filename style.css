@@ -345,26 +345,17 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(200deg); }
 }
 
-/* ===== Thẻ kết quả ===== */
-.result { transition: opacity .9s ease, transform 1s var(--ease-pop); transform: scale(.85); }
-.result.show { transform: none; }
-.result-body { justify-content: center; gap: calc(2 * var(--qh)); }
-.result-sub { font-weight: 600; font-size: clamp(12px, calc(3.6 * var(--qh)), 17px); color: var(--brown-soft); }
-.result-row { display: flex; align-items: center; gap: calc(2.4 * var(--qw)); }
-.qr {
-  flex: none;
-  width: calc(30 * var(--qh)); height: calc(30 * var(--qh));
-  min-width: 92px; min-height: 92px;
-  padding: calc(1.2 * var(--qh));
-  background: #fff;
-  border-radius: calc(2 * var(--qh));
-  box-shadow: 0 0 0 2px var(--paper-edge);
+/* ===== Nút "Xem lại từ đầu" (hiện sau khi mở quà) ===== */
+.replay {
+  position: absolute;
+  right: calc(8 * var(--qw));
+  bottom: calc(12 * var(--qh));
+  opacity: 0;
+  transform: translateY(calc(1.5 * var(--qh)));
+  pointer-events: none;
+  transition: opacity .8s ease, transform .8s var(--ease-soft);
 }
-.qr svg { width: 100%; height: 100%; display: block; }
-.result-actions { display: flex; flex-direction: column; gap: calc(2.4 * var(--qh)); }
-.result-actions .btn { padding: .12em 1.1em 0; font-size: clamp(14px, calc(4.2 * var(--qh)), 19px); }
-.result-actions .btn-primary { min-height: 52px; font-size: clamp(16px, calc(5.2 * var(--qh)), 23px); }
-.result-note { font-size: clamp(11px, calc(3.1 * var(--qh)), 14px); color: var(--brown-soft); }
+.replay.show { opacity: 1; transform: none; pointer-events: auto; }
 
 /* ===== Nút âm thanh ===== */
 .audio-toggle {
