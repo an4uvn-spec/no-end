@@ -260,7 +260,12 @@ function placePointer(target) {
   const cy = r.top + r.height / 2 - s.top;
   els.pointer.style.left = `${r.left + r.width / 2 - s.left}px`;
   els.pointer.style.top = `${cy}px`;
-  els.pointer.classList.toggle('from-top', cy > s.height * 0.6);
+  // mũi tên chỉ chéo từ dưới-phải (phía trống); nếu bên phải chật thì chỉ từ dưới-trái
+  const left = r.left + r.width / 2 - s.left > s.width * 0.75;
+  els.pointer.classList.toggle('from-left', left);
+  // đầu mũi tên chạm mép dưới-phải (hoặc dưới-trái) món đồ, thân mũi tên nằm ngoài người Pin
+  els.pointer.style.setProperty('--tx', `${(left ? -1 : 1) * r.width * 0.4}px`);
+  els.pointer.style.setProperty('--ty', `${r.height * 0.22}px`);
 }
 function pointAt(target) {
   pointTarget = target;
