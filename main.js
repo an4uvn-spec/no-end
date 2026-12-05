@@ -30,6 +30,15 @@ const CONTENT = {
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (s) => document.querySelector(s);
+const portrait = window.matchMedia('(orientation: portrait)');
+
+/* Khung của phần tử theo toạ độ của #app (màn dọc thì #app bị xoay 90°, getBoundingClientRect trả về theo màn hình) */
+function box(el) {
+  const r = el.getBoundingClientRect();
+  if (!portrait.matches) return r;
+  const W = document.documentElement.clientWidth;
+  return { left: r.top, top: W - r.right, right: r.bottom, bottom: W - r.left, width: r.height, height: r.width };
+}
 
 const els = {};
 let scene = -1;
@@ -46,7 +55,7 @@ const CAM0 = 140;              // máy lia từ 140 đơn vị nền về 0 khi 
 let heroX = -1;
 /* vị trí khuất hẳn ngoài mép trái MÀN HÌNH (màn rộng hơn 16:9 thì sân khấu không chạm mép) */
 function startX() {
-  const s = els.stage.getBoundingClientRect(), w = els.hero.offsetWidth;
+  const s = box(els.stage), w = els.hero.offsetWidth;
   return -(s.left + w * 1.6) / s.width;
 }
 
@@ -90,7 +99,7 @@ function init() {
     letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
     btnStart: $('#btn-start'), btnReplay: $('#btn-replay'),
-    audio: $('#audio-toggle'), stage: $('#stage'),
+    audio: $('#audio-toggle'), stage: $('#stage'), app: $('#app'),
   });
 
   if (reduced) document.body.classList.add('reduced');
@@ -105,6 +114,7 @@ function init() {
   resetHero();
 
   bindEvents();
+  if (/[?&]debug=1/.test(location.search)) debugOverlay();
   preload().then(() => {
     els.loading.classList.add('done');
     goTo(0);
@@ -248,15 +258,15 @@ function walkTo(x1, dur) {
 }
 /* tâm món đồ trên tay (y = 200 trong khung Pin), toạ độ trong sân khấu */
 function handPoint() {
-  const s = els.stage.getBoundingClientRect(), h = els.hero.getBoundingClientRect();
+  const s = box(els.stage), h = box(els.hero);
   return { x: h.left - s.left + h.width / 2, y: h.top - s.top + h.height * (204 / 316) };
 }
 
 /* ===== Tay chỉ trỏ vào vật cần chạm (không kèm chữ) ===== */
 let pointTarget = null;
 function placePointer(target) {
-  const s = els.stage.getBoundingClientRect();
-  const r = target.getBoundingClientRect();
+  const s = box(els.stage);
+  const r = box(target);
   const cy = r.top + r.height / 2 - s.top;
   els.pointer.style.left = `${r.left + r.width / 2 - s.left}px`;
   els.pointer.style.top = `${cy}px`;
@@ -368,8 +378,8 @@ async function enter2() {
 
 /* Thẻ phóng ra phía còn trống so với nhân vật */
 function pickSide(panel) {
-  const h = els.hero.getBoundingClientRect();
-  const s = els.stage.getBoundingClientRect();
+  const h = box(els.hero);
+  const s = box(els.stage);
   const left = (h.left + h.width / 2 - s.left) / s.width > 0.5;
   panel.classList.toggle('side-left', left);
   return left ? -1 : 1;                  // hướng Pin cần nhìn để đọc
@@ -417,8 +427,8 @@ function zoomFrom(el, from, dur) {
     el.style.opacity = '';
     return;
   }
-  const a = from.getBoundingClientRect();
-  const b = el.getBoundingClientRect();
+  const a = box(from);
+  const b = box(el);
   const s = (a.width * 0.85) / b.width;
   const dx = a.left + a.width / 2 - (b.left + b.width / 2);
   const dy = a.top + a.height / 2 - (b.top + b.height / 2);
@@ -437,8 +447,8 @@ function zoomTo(el, to, dur, done) {
     later(() => { show(el, false); el.style.opacity = ''; done && done(); }, 600);
     return;
   }
-  const a = to.getBoundingClientRect();
-  const b = el.getBoundingClientRect();
+  const a = box(to);
+  const b = box(el);
   const s = (a.width * 0.6) / b.width;
   const dx = a.left + a.width / 2 - (b.left + b.width / 2);
   const dy = a.top + a.height / 2 - (b.top + b.height / 2);
@@ -526,12 +536,14 @@ const FLAKE_COUNT = 70;
 let snowRAF = 0;
 let lastT = 0;
 let snowCtx = null;
+let snowW = 0, snowH = 0;
 
 function resizeSnow() {
   const c = $('#snow');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  c.width = innerWidth * dpr;
-  c.height = innerHeight * dpr;
+  snowW = els.app.clientWidth; snowH = els.app.clientHeight;      // khung #app (màn dọc đã đổi chiều)
+  c.width = snowW * dpr;
+  c.height = snowH * dpr;
   if (snowCtx) snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
@@ -545,8 +557,8 @@ function startSnow() {
   const speed = reduced ? 0.6 : 1;
   for (let i = 0; i < n; i++) {
     flakes.push({
-      x: Math.random() * innerWidth,
-      y: -innerHeight * 0.1 + Math.random() * innerHeight * 1.1,   // phủ sẵn cả màn, hiện dần
+      x: Math.random() * snowW,
+      y: -snowH * 0.1 + Math.random() * snowH * 1.1,   // phủ sẵn cả màn, hiện dần
       r: 1.2 + Math.random() * 2.8,
       vy: (10 + Math.random() * 22) * speed,                       // px/giây — chậm
       sway: 6 + Math.random() * 14,
@@ -563,7 +575,7 @@ function tick(t) {
   const dt = Math.min((t - lastT) / 1000, 0.05);
   lastT = t;
   snowFade = Math.min(1, snowFade + dt / 1.5);       // hiện dần trong 1,5 giây
-  const w = innerWidth, h = innerHeight;
+  const w = snowW, h = snowH;
   snowCtx.clearRect(0, 0, w, h);
   for (const f of flakes) {
     f.y += f.vy * dt;
@@ -584,4 +596,23 @@ function tick(t) {
   }
   snowCtx.globalAlpha = 1;
   snowRAF = requestAnimationFrame(tick);
+}
+
+/* ?debug=1: góc dưới trái hiện số khung hình/giây + lỗi JS — để dò lỗi trên điện thoại thật */
+function debugOverlay() {
+  const d = document.createElement('pre');
+  d.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:999;margin:0;padding:4px 6px;font:11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);border-radius:6px;pointer-events:none;white-space:pre-wrap;max-width:60vw';
+  document.body.appendChild(d);
+  const errs = [];
+  window.addEventListener('error', (e) => errs.push(`${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}`));
+  window.addEventListener('unhandledrejection', (e) => errs.push('promise: ' + (e.reason && e.reason.message || e.reason)));
+  let n = 0, t0 = performance.now();
+  (function f(now) {
+    n++;
+    if (now - t0 >= 1000) {
+      d.textContent = `fps ${Math.round(n * 1000 / (now - t0))} · cảnh ${document.body.dataset.scene} · ${portrait.matches ? 'dọc' : 'ngang'} · giảm chuyển động: ${reduced ? 'BẬT' : 'tắt'}\n${navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 90)}${errs.length ? '\n' + errs.slice(-4).join('\n') : ''}`;
+      n = 0; t0 = now;
+    }
+    requestAnimationFrame(f);
+  })(t0);
 }

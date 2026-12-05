@@ -4,8 +4,11 @@
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
-  --stage-w: min(100vw, 100vh * 16 / 9);
-  --stage-h: min(100vh, 100vw * 9 / 16);
+  /* khung #app: bằng màn hình; màn dọc thì đổi chiều (vì #app được xoay 90°) */
+  --app-w: 100vw;
+  --app-h: 100vh;
+  --stage-w: min(var(--app-w), var(--app-h) * 16 / 9);
+  --stage-h: min(var(--app-h), var(--app-w) * 9 / 16);
   --qw: calc(var(--stage-w) / 100);
   --qh: calc(var(--stage-h) / 100);
 
@@ -26,10 +29,20 @@
   --ease-pop: cubic-bezier(.3, 1.45, .5, 1);
 }
 @supports (height: 100dvh) {
-  :root {
-    --stage-w: min(100vw, 100dvh * 16 / 9);
-    --stage-h: min(100dvh, 100vw * 9 / 16);
-  }
+  :root { --app-h: 100dvh; }
+}
+@media (orientation: portrait) {
+  :root { --app-w: 100vh; --app-h: 100vw; }
+}
+@supports (height: 100dvh) {
+  @media (orientation: portrait) { :root { --app-w: 100dvh; } }
+}
+
+/* Màn dọc: xoay cả khung 90° theo chiều kim đồng hồ → cầm máy ngang (xoay ngược chiều kim đồng hồ) là thấy đúng chiều.
+   Các lớp position: fixed bên trong tự bám theo #app vì #app có transform. */
+#app { position: fixed; top: 0; left: 0; width: var(--app-w); height: var(--app-h); overflow: hidden; }
+@media (orientation: portrait) {
+  #app { transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); }
 }
 
 html, body {
@@ -67,12 +80,10 @@ button, a { font: inherit; touch-action: manipulation; }
 
 #veil {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: none;
-  background: rgba(255, 255, 255, .25);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  transition: opacity 1.8s ease;
+  background: rgba(255, 255, 255, .42);
+  transition: opacity 1.8s ease, visibility 0s 1.8s;
 }
-#veil.off { opacity: 0; }
+#veil.off { opacity: 0; visibility: hidden; }
 
 /* ===== Sân khấu 16:9 ===== */
 #stage {
@@ -408,21 +419,26 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   transition: transform .4s ease;
 }
 
-/* ===== Màn dọc ===== */
+/* ===== Màn dọc: gợi ý nhỏ ở cảnh 0 (không xoay theo #app, đọc được khi đang cầm dọc) ===== */
 #rotate {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 200;
-  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
-  padding: 24px;
-  background: linear-gradient(180deg, var(--sky), #8fd6f6);
-  color: #fff; font-family: var(--round); font-weight: 800; font-size: 20px; text-align: center;
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 200;
+  display: none; align-items: center; gap: 10px;
+  padding: 8px 16px 8px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, .92); box-shadow: 0 3px 0 var(--paper-edge);
+  color: var(--brown); font-family: var(--round); font-weight: 800; font-size: 15px; white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity .6s ease;
 }
 .rotate-phone {
-  width: 48px; height: 80px;
-  border: 5px solid #fff; border-radius: 12px;
+  width: 16px; height: 26px; flex: none;
+  border: 3px solid var(--brown); border-radius: 5px;
   animation: rotate-phone 2.4s ease-in-out infinite;
 }
 @keyframes rotate-phone { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-@media (orientation: portrait) { #rotate { display: flex; } }
+@media (orientation: portrait) {
+  body[data-scene="loading"] #rotate, body[data-scene="0"] #rotate { display: flex; }
+}
 
 /* ===== Giảm chuyển động: xử lý trong main.js (Pin hiện bằng fade, phong bì hiện bằng fade, tuyết ít & chậm) ===== */
 body.reduced .tw { animation-duration: 3.6s; }

@@ -14,6 +14,9 @@
 </head>
 <body data-scene="loading">
 
+  <!-- #app: toàn bộ khung hình. Màn dọc thì xoay sẵn 90° để người xem chỉ cần cầm ngang máy (kể cả khi khoá xoay) -->
+  <div id="app">
+
   <!-- Nền vector (backdrop.js): cùng khung 16:9 với sân khấu, vẽ tràn ra ngoài để phủ viền -->
   <div id="bg" aria-hidden="true"><div class="bg-box" id="bg-box"></div></div>
   <div id="dim" aria-hidden="true"></div>
@@ -87,7 +90,10 @@
     <p>Đang chuẩn bị thiệp…</p>
   </div>
 
-  <div id="rotate">
+  </div>
+
+  <!-- Màn dọc: gợi ý nhỏ (không chặn màn hình) ở cảnh 0 -->
+  <div id="rotate" aria-hidden="true">
     <div class="rotate-phone"></div>
     <p>Xoay ngang điện thoại để xem nhé</p>
   </div>
