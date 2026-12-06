@@ -410,8 +410,8 @@ async function enter2() {
   els.hit.classList.add('on');
   later(() => { if (scene === 2) pointAt(els.hit); }, 3000);   // chưa chạm thì hiện tay chỉ
   // ~8 giây sau xe vòng lại từ phải sang trái (như ông già Noel ngó xem thư tới tay chưa);
-  // nếu người xem vẫn chưa chạm phong bì thì cứ ~30 giây bay ngang một lượt, đổi chiều mỗi lần. Cảnh 3 (đọc thư) không bay.
-  const again = (dir, ms) => later(() => { if (scene !== 2) return; bg.fly({ dir, dur: 13, y: dir < 0 ? 150 : 210 }); again(-dir, 30000); }, ms);
+  // nếu người xem vẫn chưa chạm phong bì thì cứ ~10 giây bay ngang một lượt, đổi chiều mỗi lần. Cảnh 3 (đọc thư) không bay.
+  const again = (dir, ms) => later(() => { if (scene !== 2) return; bg.fly({ dir, dur: 13, y: dir < 0 ? 150 : 210 }); again(-dir, 10000); }, ms);
   again(-1, 8000);
 }
 
