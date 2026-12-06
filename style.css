@@ -475,6 +475,61 @@ body.reduced .tw { animation-duration: 3.6s; }
 .letter .letter-sign { font-size: clamp(12px, calc(3.5 * var(--qh)), 17px); }
 .letter .letter-cta { margin-top: calc(1.4 * var(--qh)); }
 
+/* --- Nút "quên gì ko nhỉ": thẻ treo quà giấy kem, chữ đỏ, dây cói, nhựa ruồi ở góc ---
+   Nút ngoài trong suốt (vùng chạm ≥ 44px, hiện/ẩn bằng .show); thẻ bên trong đung đưa quanh nút buộc dây.
+   Keyframes không dùng var() (Safari iOS không chạy). */
+.tag-cta {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px;
+  padding: 6px 10px;
+  border: 0; background: none;
+  font-family: var(--round);
+  font-weight: 800;
+  font-size: clamp(11.5px, calc(3.3 * var(--qh)), 16px);
+  line-height: 1;
+  color: #c7322d;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tag-swing {
+  display: flex; align-items: center;
+  transform-origin: 0 50%;
+  animation: tag-swing 2.6s ease-in-out infinite;
+}
+@keyframes tag-swing { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.tag-str { position: relative; z-index: 2; width: 2.4em; height: 1.6em; margin-right: -.55em; overflow: visible; }
+.tag-body {
+  position: relative;
+  filter: drop-shadow(0 3px 0 #d9c9a8) drop-shadow(0 5px 6px rgba(60, 30, 10, .18));
+  transition: transform .15s ease;
+}
+.tag-cta:active .tag-body { transform: translateY(2px); }
+.tag-shape {
+  position: relative;
+  display: block;
+  padding: .62em 1.05em .5em 1.85em;
+  background: #fff8ea;
+  box-shadow: inset 0 0 0 2px #ead9b8;
+  border-radius: 0 .45em .45em 0;
+  -webkit-clip-path: polygon(1.05em 0, 100% 0, 100% 100%, 1.05em 100%, 0 50%);
+  clip-path: polygon(1.05em 0, 100% 0, 100% 100%, 1.05em 100%, 0 50%);
+}
+.tag-hole {
+  position: absolute; left: .82em; top: 50%;
+  width: .46em; height: .46em; margin-top: -.23em;
+  border-radius: 50%;
+  background: #e9dcc2;
+}
+.tag-text { position: relative; }
+.tag-holly {
+  position: absolute; right: -1.2em; top: -1.25em;
+  width: 3.6em;
+  overflow: visible;
+  transform: rotate(18deg);
+  pointer-events: none;
+}
+
 /* --- Kiểu thư airmail: khung sọc đỏ–trắng–xanh, giấy kem kẻ dòng, tem bông tuyết, tiêu đề chữ viết tay --- */
 .panel.letter {
   padding: calc(1.3 * var(--qh));

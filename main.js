@@ -153,7 +153,7 @@ function fillTexts() {
   setRich($('#letter-title'), CONTENT.letterTitle);
   els.letterTo.textContent = fill(CONTENT.letterTo);
   els.letterSign.textContent = fill(CONTENT.signature);
-  els.btnSurprise.textContent = CONTENT.ctaSurprise;
+  els.btnSurprise.querySelector('.tag-text').textContent = CONTENT.ctaSurprise;
   els.btnReplay.textContent = CONTENT.replayBtn;
 
   els.letterBody.innerHTML = '';
