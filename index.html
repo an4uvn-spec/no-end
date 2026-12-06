@@ -37,7 +37,27 @@
 
     <!-- Cảnh 0 -->
     <section id="gate" class="gate">
-      <h1 class="gate-title" id="gate-title"></h1>
+      <!-- Tiêu đề kiểu "mũ tuyết": chữ lấy từ CONTENT.gateTitle (main.js) -->
+      <h1 class="gate-title" id="gate-title">
+        <svg viewBox="0 0 600 230" overflow="visible" aria-hidden="true">
+          <defs><clipPath id="gt-clip"><text class="gt-2" x="300" y="185" text-anchor="middle" font-size="118"></text></clipPath></defs>
+          <text class="gt-1" x="300" y="72" text-anchor="middle" font-size="70" fill="#fff" stroke="#5a4636" stroke-width="10" paint-order="stroke" stroke-linejoin="round"></text>
+          <text class="gt-2 gt-big" x="300" y="185" text-anchor="middle" font-size="118" fill="#e8443f" stroke="#fff" stroke-width="16" paint-order="stroke" stroke-linejoin="round"></text>
+          <!-- tuyết phủ trên đầu chữ: dải trắng lượn sóng cắt theo hình chữ -->
+          <g clip-path="url(#gt-clip)">
+            <path d="M0 60 H600 V112 Q585 124 570 112 T540 114 T510 110 T480 116 T450 110 T420 114 T390 110 T360 116 T330 110 T300 114 T270 110 T240 116 T210 110 T180 114 T150 110 T120 116 T90 110 T60 114 T30 110 T0 114Z" fill="#fff"/>
+            <path d="M0 114 Q15 126 30 110 T60 114 T90 110 T120 116 T150 110 T180 114 T210 110 T240 116 T270 110 T300 114 T330 110 T360 116 T390 110 T420 114 T450 110 T480 116 T510 110 T540 114 T570 112 T600 112" fill="none" stroke="#bfe0f2" stroke-width="3"/>
+          </g>
+          <g transform="translate(186 26) rotate(-20) scale(.9)">
+            <path d="M0 0 C-10 -4 -22 -2 -30 -10 C-26 -2 -30 4 -24 8 C-18 6 -10 6 0 0Z" fill="#2f9e44" stroke="#1f6e2f" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M0 0 C10 -4 22 -2 30 -10 C26 -2 30 4 24 8 C18 6 10 6 0 0Z" fill="#37b24d" stroke="#1f6e2f" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="-4" cy="2" r="5" fill="#e8443f" stroke="#a52a25" stroke-width="1.4"/><circle cx="5" cy="3" r="5" fill="#e8443f" stroke="#a52a25" stroke-width="1.4"/><circle cx="0" cy="-4" r="5" fill="#ff5a52" stroke="#a52a25" stroke-width="1.4"/>
+          </g>
+          <path class="gt-twk" d="M498 18 Q501.52 30.48 514 34 Q501.52 37.52 498 50 Q494.48 37.52 482 34 Q494.48 30.48 498 18Z" fill="#fff" stroke="#ffb800" stroke-width="1.5"/>
+          <path class="gt-twk d2" d="M540 82 Q542.2 89.8 550 92 Q542.2 94.2 540 102 Q537.8 94.2 530 92 Q537.8 89.8 540 82Z" fill="#fff" stroke="#ffb800" stroke-width="1.5"/>
+          <path class="gt-twk d3" d="M64 139 Q66.42 147.58 75 150 Q66.42 152.42 64 161 Q61.58 152.42 53 150 Q61.58 147.58 64 139Z" fill="#fff" stroke="#ffb800" stroke-width="1.5"/>
+        </svg>
+      </h1>
       <button id="btn-start" class="btn btn-primary"></button>
     </section>
 

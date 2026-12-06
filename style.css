@@ -139,14 +139,17 @@ button, a { font: inherit; touch-action: manipulation; }
 }
 body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-events: none; visibility: hidden; transition: opacity .9s ease, transform .9s ease, visibility 0s .9s; }
 .gate-title {
-  font-family: var(--round);
-  font-weight: 800;
-  font-size: clamp(38px, calc(16 * var(--qh)), 88px);
-  line-height: 1;
-  color: #fff;
-  margin: calc(3 * var(--qh)) 0 calc(6 * var(--qh));
-  text-shadow: 0 calc(.5 * var(--qh)) 0 rgba(70, 50, 30, .35), 0 calc(1 * var(--qh)) calc(3 * var(--qh)) rgba(20, 60, 100, .35);
+  width: calc(62 * var(--qw));
+  margin: 0 0 calc(4 * var(--qh));
+  line-height: 0;
 }
+.gate-title svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gate-title text { font-family: var(--round); font-weight: 800; }
+.gate-title .gt-big { filter: drop-shadow(0 5px 0 rgba(90, 60, 40, .35)); }
+.gt-twk { transform-box: fill-box; transform-origin: 50% 50%; animation: gt-twk 1.4s ease-in-out infinite alternate; }
+.gt-twk.d2 { animation-delay: .5s; }
+.gt-twk.d3 { animation-delay: .9s; }
+@keyframes gt-twk { from { transform: scale(.55); opacity: .45; } to { transform: scale(1.1); opacity: 1; } }
 #btn-start { animation: breathe 2.6s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 

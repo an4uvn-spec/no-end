@@ -144,7 +144,11 @@ function readRecipient() {
 
 /* Mọi chữ đưa vào DOM qua textContent → đã được escape */
 function fillTexts() {
-  setRich($('#gate-title'), CONTENT.gateTitle);
+  // tiêu đề màn đầu: dòng 1 nhỏ, dòng 2 lớn (dấu [..] chỉ để đánh dấu, bỏ đi)
+  const [t1, t2 = ''] = CONTENT.gateTitle.replace(/[\[\]]/g, '').split('\n');
+  document.querySelectorAll('#gate-title .gt-1').forEach((n) => (n.textContent = t1));
+  document.querySelectorAll('#gate-title .gt-2').forEach((n) => (n.textContent = t2));
+  $('#gate-title').setAttribute('aria-label', `${t1} ${t2}`.trim());
   els.btnStart.textContent = CONTENT.startBtn;
   setRich($('#letter-title'), CONTENT.letterTitle);
   els.letterTo.textContent = fill(CONTENT.letterTo);
