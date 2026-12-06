@@ -312,6 +312,7 @@ function onStart(e) {
    Bông tuyết đầu tiên → ngước nhìn, đưa tay hứng; tuyết rơi từ đây tới hết. Tự sang cảnh 2. */
 async function enter1() {
   els.veil.classList.add('off');
+  bg.sleigh();                      // xe tuần lộc bắt đầu bay ngang trời (đi rồi vòng lại, lặp)
   if (reduced) {
     hero.now({ facing: 0, armL: 150 });
     placeHero(HOME); bg.setCam(0);
