@@ -567,3 +567,14 @@ body.reduced .tw { animation-duration: 3.6s; }
 .letter .letter-body {
   background-image: repeating-linear-gradient(transparent 0 calc(1.45em - 1px), #efe4cf calc(1.45em - 1px) 1.45em);
 }
+
+/* ===== Bản hoàng hôn (?nen=hoanghon) & ban đêm (?nen=dem): chỉ áp khi body có data-theme, bản ngày không đổi ===== */
+body[data-theme="sunset"] { background: #6b4f8f; }
+body[data-theme="night"] { background: #0b1438; }
+body[data-theme="sunset"] #bg { background: #b8659a; }
+body[data-theme="night"] #bg { background: #1c2a63; }
+body[data-theme="sunset"] #loading { background: linear-gradient(180deg, #4f4a9c, #f08a72); }
+body[data-theme="night"] #loading { background: linear-gradient(180deg, #0b1438, #34418a); }
+/* lớp mờ cảnh 0: trắng sẽ làm trời tối thành xám đục → dùng màu của trời */
+body[data-theme="sunset"] #veil { background: rgba(60, 40, 100, .3); }
+body[data-theme="night"] #veil { background: rgba(8, 14, 40, .38); }

@@ -3,7 +3,8 @@
    Lớp xa → gần: trời · mây · đồi xa + đu quay · dãy nhà · cây thông/đèn · tiền cảnh.
    Nhà nhiều kiểu (mái nhọn, mái bậc thang, tiệm mái hiên, tháp đồng hồ, nhà bánh gừng); thông nhỏ xếp lớp như cây lớn.
    Bất ngờ ở hai mép (chỉ thấy khi màn rộng hơn 16:9): trái — hồ băng có cánh cụt con trượt; phải — tuần lộc bước ra từ sau cây thông, hòm thư đỏ.
-   setCam(x): lia máy ngang, mỗi lớp trôi theo hệ số riêng (parallax). fly()/stopSleigh(): xe tuần lộc bay từng lượt theo lệnh của main.js. */
+   setCam(x): lia máy ngang, mỗi lớp trôi theo hệ số riêng (parallax). fly()/stopSleigh(): xe tuần lộc bay từng lượt theo lệnh của main.js.
+   opt.theme: 'day' (mặc định, giữ nguyên) · 'sunset' · 'night' — xem applyTheme() cuối file. */
 
 function createBackdrop(host, opt = {}) {
   let uid = 0; const nid = (p) => `${p}${++uid}`;
@@ -284,7 +285,7 @@ function createBackdrop(host, opt = {}) {
     <ellipse cx="34" cy="8" rx="34" ry="22" fill="#2e9a63"/><path d="M-62 -6 q30 -40 62 -32 q36 -6 62 30 q-20 -12 -40 -8 q-20 -10 -30 0 q-20 -10 -54 10z" fill="#fff"/>
     <circle cx="-20" cy="8" r="5" fill="#e8443f"/><circle cx="18" cy="14" r="5" fill="#e8443f"/></g>`;
 
-  host.innerHTML = `
+  host.innerHTML = applyTheme(opt.theme || 'day', `
 <svg class="bg-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" overflow="hidden">
   <style>.smk{transform-box:fill-box;transform-origin:center;animation:smk 4.2s linear infinite;opacity:0}@keyframes smk{0%{transform:translate(0,0) scale(.5);opacity:0}25%{opacity:.85}100%{transform:translate(16px,-80px) scale(1.5);opacity:0}}</style>
   <defs>
@@ -337,7 +338,7 @@ function createBackdrop(host, opt = {}) {
     ${bush(1570, 852, 0.8)}
     ${bush(-440, 850, 0.85)}${bush(1880, 860, 0.85)}
   </g>
-</svg>`;
+</svg>`);
 
   const svg = host.querySelector('svg');
   const L = { sky2: svg.querySelector('#bg-sky2'), clouds: svg.querySelector('#bg-clouds'), far: svg.querySelector('#bg-far'), mid: svg.querySelector('#bg-mid'), near: svg.querySelector('#bg-near'), fore: svg.querySelector('#bg-fore') };
@@ -433,4 +434,77 @@ function createBackdrop(host, opt = {}) {
     start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } return this; },
     stop() { cancelAnimationFrame(raf); raf = 0; },
   };
+}
+
+/* ===== Chế độ màu nền: ngày · hoàng hôn · đêm =====
+   Vẽ một lần bản ban ngày rồi đổi màu cả chuỗi SVG: màu thường nhân với "ánh sáng" của giờ đó (giữ sáng cho tuyết),
+   còn nguồn sáng (cửa sổ, đèn dây, đèn đường, sao trên cây, cabin đu quay) giữ nguyên và có thêm quầng sáng.
+   Trời, mặt trời / trăng, sao thay riêng. Không dùng filter (Safari iOS vẽ lại mỗi khung hình). */
+const BG_THEMES = {
+  sunset: {
+    mul: [0.96, 0.74, 0.74], keep: 0.5,                          // keep: phần giữ lại màu gốc ở vùng sáng (tuyết hồng nhạt chứ không cam đậm)
+    sky: ['#4f4a9c', '#b8659a', '#f08a72', '#ffc98a'], skyAt: [0, 0.34, 0.56, 0.72],
+    halo: 0.22, lampGlow: 0.5,
+    extra: `<radialGradient id="bg-sunset-sun"><stop offset="0" stop-color="#fff1c2"/><stop offset=".22" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9d6b" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a6b" stop-opacity="0"/></radialGradient>`,
+    sun: `<circle cx="840" cy="440" r="330" fill="url(#bg-sunset-sun)"/><circle cx="840" cy="440" r="78" fill="#ffd98a"/><circle cx="840" cy="440" r="78" fill="none" stroke="#fff1c2" stroke-width="6" opacity=".7"/>
+      <path d="M640 400 H1040 M700 420 H980" stroke="#ff9d7a" stroke-width="6" stroke-linecap="round" opacity=".45"/>`,
+    stars: 8,
+  },
+  night: {
+    mul: [0.30, 0.37, 0.62], keep: 0.62,
+    sky: ['#0b1438', '#1c2a63', '#34418a', '#5b5fa8'], skyAt: [0, 0.4, 0.62, 0.74],
+    halo: 0.34, lampGlow: 0.85,
+    extra: `<radialGradient id="bg-moon-halo"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset=".35" stop-color="#c9d4ff" stop-opacity=".22"/><stop offset="1" stop-color="#c9d4ff" stop-opacity="0"/></radialGradient>`,
+    sun: `<circle cx="330" cy="140" r="190" fill="url(#bg-moon-halo)"/>
+      <path d="M330 84 A56 56 0 1 0 386 140 A44 44 0 1 1 330 84Z" fill="#fff6d8"/><circle cx="312" cy="160" r="7" fill="#f0e2b8"/><circle cx="296" cy="130" r="4.5" fill="#f0e2b8"/>`,
+    stars: 60,
+  },
+};
+const BG_LIGHTS = new Set(['#ffe9a8', '#ffefa8', '#fff3b0', '#fff3a6', '#ffd23f', '#fff6dc', '#ff5a4e', '#3fbf8a', '#5ab8ff', '#ff8fd0', '#ffb3a1']);
+function applyTheme(name, svg) {
+  const T = BG_THEMES[name];
+  if (!T) return svg;
+  const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const toHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const shade = (h) => {
+    if (BG_LIGHTS.has(h)) return h;
+    const c = hx(h), L = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255, k = T.keep * L * L * L;
+    return toHex(c.map((v, i) => v * (T.mul[i] + (1 - T.mul[i]) * k)));
+  };
+  let rnd = 3; const r = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+  // 1) đổi màu mọi fill/stroke/stop-color thường
+  const full = (h) => (h.length === 4 ? '#' + [...h.slice(1)].map((c) => c + c).join('') : h).toLowerCase();   // #fff → #ffffff
+  svg = svg.replace(/(fill|stroke|stop-color)="(#[0-9a-f]{6}|#[0-9a-f]{3})"/gi, (m, a, h) => `${a}="${shade(full(h))}"`);
+  // 2) trời mới + quầng sáng dùng chung
+  svg = svg.replace(/<linearGradient id="bg-sky"[\s\S]*?<\/linearGradient>/, `<linearGradient id="bg-sky" x1="0" y1="0" x2="0" y2="1">${T.sky.map((c, i) => `<stop offset="${T.skyAt[i]}" stop-color="${c}"/>`).join('')}</linearGradient>
+    <radialGradient id="bg-glow"><stop offset="0" stop-color="#ffe7a0" stop-opacity=".9"/><stop offset=".4" stop-color="#ffd27a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>${T.extra}`);
+  // 3) sao + mặt trời lặn / trăng thay cho mặt trời ban ngày
+  const stars = Array.from({ length: T.stars }, (_, i) => { const x = -800 + r() * 3200, y = 20 + Math.pow(r(), 1.4) * (name === 'night' ? 380 : 160), s = 0.6 + r() * 1.2, d = (r() * 2.4).toFixed(2);
+    if (i % 5) return `<circle class="tw" cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(1.6 * s).toFixed(1)}" fill="#fff8e0" style="animation-delay:-${d}s"/>`;
+    const a = (5.4 * s).toFixed(1), q = (1.6 * s).toFixed(1);
+    return `<path class="tw" transform="translate(${x.toFixed(0)} ${y.toFixed(0)})" d="M0 -${a} L${q} -${q} ${a} 0 ${q} ${q} 0 ${a} -${q} ${q} -${a} 0 -${q} -${q}Z" fill="#fff8e0" style="animation-delay:-${d}s"/>`; }).join('');
+  svg = svg.replace('<circle cx="300" cy="120" r="170" fill="url(#bg-sun)"/>', `<g id="bg-stars">${stars}</g>${T.sun}`);
+  // quầng sáng: cửa sổ, đèn dây/đèn trên cây/đu quay, đèn đường
+  svg = svg.replace(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="4" fill="#ffe9a8"/g, (m, x, y, w, h) =>
+    `<rect x="${+x - 9}" y="${+y - 9}" width="${+w + 18}" height="${+h + 18}" rx="16" fill="#ffd27a" opacity="${T.halo}"/>` + m);
+  svg = svg.replace(/<circle class="tw" cx="([-\d.]+)" cy="([-\d.]+)" r="([\d.]+)" fill="(#[0-9a-f]{6})"/g, (m, x, y, rr, c) =>
+    BG_LIGHTS.has(c) && +rr < 8 ? `<circle cx="${x}" cy="${y}" r="${(+rr * 2.6).toFixed(1)}" fill="${c}" opacity="${(T.halo * 0.9).toFixed(2)}"/>` + m : m);
+  svg = svg.replace(/<circle cx="0" cy="([-\d.]+)" r="34" fill="#fff3b0" opacity="\.35" class="tw"\/>/g, (m, cy) =>
+    `<circle cx="0" cy="${cy}" r="130" fill="url(#bg-glow)" opacity="${T.lampGlow}"/><circle cx="0" cy="${cy}" r="34" fill="#fff3b0" opacity=".7" class="tw"/>`);
+  return svg;
+}
+
+/* Ngả màu nhẹ cho hình vẽ đứng trước nền (Pin, phong bì, hộp quà): bằng khoảng nửa mức của nền. Bản ngày không đổi gì. */
+function tintForTheme(root, name) {
+  const T = BG_THEMES[name];
+  if (!T) return;
+  const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const toHex = (c) => '#' + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mul = T.mul.map((m) => 0.5 + m * 0.5);
+  root.querySelectorAll('[fill],[stroke],stop').forEach((e) => ['fill', 'stroke', 'stop-color'].forEach((a) => {
+    const v = (e.getAttribute(a) || '').toLowerCase();   // chỉ mã 6 số (như mẫu đã duyệt: #fff giữ trắng)
+    if (!/^#[0-9a-f]{6}$/.test(v)) return;
+    const c = hx(v), L = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255, k = 0.7 * L * L;
+    e.setAttribute(a, toHex(c.map((x, i) => x * (mul[i] + (1 - mul[i]) * k))));
+  }));
 }

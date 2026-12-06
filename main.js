@@ -3,6 +3,7 @@
    ===================================================== */
 const CONTENT = {
   recipientParam: 'to',          // ?to=Tên → "Gửi Tên"
+  themeParam: 'nen',             // ?nen=hoanghon / ?nen=dem → nền hoàng hôn / ban đêm; không có = ban ngày
   defaultRecipient: 'MM',
   // [chữ trong ngoặc vuông] được tô màu nhấn
   gateTitle: 'Merry\n[Christmas]',
@@ -51,6 +52,8 @@ let timers = [];
 let busy = false;
 let token = 0;                 // tăng khi "Xem lại" → mọi chuỗi động tác cũ tự dừng
 let bg = null, hero = null;
+/* Bản nền: mỗi bản một link/QR riêng. Bản ngày (không tham số) không đổi gì so với trước */
+const THEME = { hoanghon: 'sunset', dem: 'night' }[new URLSearchParams(location.search).get(CONTENT.themeParam)] || 'day';
 
 const HOME = 0.37;             // chỗ Pin đứng: mép trái khung Pin ở 37% bề ngang sân khấu (túi không lấn cây thông)
 const CAM0 = 140;              // máy lia từ 140 đơn vị nền về 0 khi Pin đi vào
@@ -109,8 +112,13 @@ function init() {
   fillTexts();
   buildSparkles();
 
-  bg = createBackdrop($('#bg-box')).start();
+  if (THEME !== 'day') {
+    document.body.dataset.theme = THEME;                 // CSS chỉnh lớp phủ/nền cho trời tối
+    document.querySelector('meta[name="theme-color"]').content = THEME === 'night' ? '#0b1438' : '#4f4a9c';
+  }
+  bg = createBackdrop($('#bg-box'), { theme: THEME }).start();
   hero = createPin($('#pin')).start();
+  if (THEME !== 'day') tintForTheme($('#pin svg'), THEME);   // Pin ngả nhẹ theo ánh sáng (trước khi chép phong bì rơi)
   hero.to(fill(CONTENT.envelopeTo));
   els.envSvg.innerHTML = $('#p-prop').innerHTML;        // phong bì rơi = đúng hình phong bì Pin cầm
   resetHero();
