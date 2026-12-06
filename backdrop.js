@@ -454,8 +454,8 @@ const BG_THEMES = {
     mul: [0.40, 0.47, 0.70], keep: 0.66,
     sky: ['#101b45', '#22326f', '#3d4b94', '#6468b0'], skyAt: [0, 0.4, 0.62, 0.74],
     halo: 0.34, lampGlow: 0.85,
-    bulbHalo: [3.6, 0.55],                                        // đèn dây / đèn trên cây: quầng to, rõ hơn (mặc định [2.6, 0.9 × halo])
-    ornaments: true, treeGlow: 0.32,                              // quả châu trên cây giữ màu (được đèn cây chiếu sáng) + quầng ấm quanh cây
+    bulbHalo: [3.1, 0.42],                                        // đèn dây / đèn trên cây: quầng to, rõ hơn (mặc định [2.6, 0.9 × halo])
+    ornaments: true, treeGlow: 0.18,                              // quả châu trên cây giữ màu (được đèn cây chiếu sáng) + quầng ấm quanh cây
     extra: `<radialGradient id="bg-moon-halo"><stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/><stop offset=".35" stop-color="#c9d4ff" stop-opacity=".22"/><stop offset="1" stop-color="#c9d4ff" stop-opacity="0"/></radialGradient>`,
     sun: `<circle cx="330" cy="140" r="190" fill="url(#bg-moon-halo)"/>
       <path d="M330 84 A56 56 0 1 0 386 140 A44 44 0 1 1 330 84Z" fill="#fff6d8"/><circle cx="312" cy="160" r="7" fill="#f0e2b8"/><circle cx="296" cy="130" r="4.5" fill="#f0e2b8"/>`,
@@ -495,7 +495,7 @@ function applyTheme(name, svg) {
   svg = svg.replace(/<circle class="tw" cx="([-\d.]+)" cy="([-\d.]+)" r="([\d.]+)" fill="(#[0-9a-f]{6})"/g, (m, x, y, rr, c) =>
     BG_LIGHTS.has(c) && +rr < 8 ? `<circle cx="${x}" cy="${y}" r="${(+rr * bR).toFixed(1)}" fill="${c}" opacity="${bO.toFixed(2)}"/>` + m : m);
   if (T.ornaments) svg = svg.replace(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="11" fill="@([0-9a-f]{6})"/g, (m, x, y, c) =>
-    `<circle cx="${x}" cy="${y}" r="22" fill="#${c}" opacity=".3"/><circle cx="${x}" cy="${y}" r="11" fill="#${c}"`);
+    `<circle cx="${x}" cy="${y}" r="16" fill="#${c}" opacity=".18"/><circle cx="${x}" cy="${y}" r="11" fill="#${c}"`);
   if (T.treeGlow) svg = svg.replace('<g id="bg-star"', `<ellipse cx="200" cy="520" rx="250" ry="300" fill="url(#bg-glow)" opacity="${T.treeGlow}"/><g id="bg-star"`);
   svg = svg.replace(/<circle cx="0" cy="([-\d.]+)" r="34" fill="#fff3b0" opacity="\.35" class="tw"\/>/g, (m, cy) =>
     `<circle cx="0" cy="${cy}" r="130" fill="url(#bg-glow)" opacity="${T.lampGlow}"/><circle cx="0" cy="${cy}" r="34" fill="#fff3b0" opacity=".7" class="tw"/>`);
