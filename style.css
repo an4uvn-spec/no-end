@@ -150,17 +150,21 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
 .gt-twk.d2 { animation-delay: .5s; }
 .gt-twk.d3 { animation-delay: .9s; }
 @keyframes gt-twk { from { transform: scale(.55); opacity: .45; } to { transform: scale(1.1); opacity: 1; } }
-/* Nút bắt đầu kiểu kẹo gậy: viền sọc đỏ trắng dày, khung kem ôm sát chữ */
+/* Nút bắt đầu kiểu kẹo gậy: viền sọc đỏ trắng, khung kem ôm sát chữ.
+   Nhìn nhỏ (cao ~32px) nhưng vùng chạm vẫn ≥ 44px nhờ lớp trong suốt ::after. */
 #btn-start {
-  padding: .14em .7em 0;
-  border: calc(1.6 * var(--qh)) solid transparent;
+  min-height: 32px;
+  padding: .16em .62em 0;
+  font-size: clamp(11px, calc(3.4 * var(--qh)), 15px);
+  border: calc(1.15 * var(--qh)) solid transparent;
   background: linear-gradient(#fffdf6, #fffdf6) padding-box,
-              repeating-linear-gradient(-45deg, #e8443f 0 calc(1.8 * var(--qh)), #fff calc(1.8 * var(--qh)) calc(3.6 * var(--qh))) border-box;
+              repeating-linear-gradient(-45deg, #e8443f 0 calc(1.3 * var(--qh)), #fff calc(1.3 * var(--qh)) calc(2.6 * var(--qh))) border-box;
   color: #c7322d;
-  box-shadow: 0 0 0 2.5px #b42f2a, 0 5px 0 #b42f2a, 0 9px 14px rgba(90, 30, 20, .2);
+  box-shadow: 0 0 0 2px #b42f2a, 0 3.5px 0 #b42f2a, 0 7px 10px rgba(90, 30, 20, .2);
   animation: breathe 2.6s ease-in-out infinite;
 }
-#btn-start:active { box-shadow: 0 0 0 2.5px #b42f2a, 0 2px 0 #b42f2a; }
+#btn-start::after { content: ''; position: absolute; top: -10px; bottom: -10px; left: -6px; right: -6px; }
+#btn-start:active { box-shadow: 0 0 0 2px #b42f2a, 0 1.5px 0 #b42f2a; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 
 /* ===== Pin (vẽ + cử động bằng pin.js) =====

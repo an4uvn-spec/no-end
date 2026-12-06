@@ -39,10 +39,12 @@ function createBackdrop(host) {
   /* ---------- Dãy nhà ---------- */
   const BASE = 650;
   const HOUSES = [
+    [-440, 170, 150, '#bfe8de', '#c8553d', 1], [-252, 176, 132, '#ffe08a', '#2f8f8a', 0],
     [-60, 180, 170, '#ffd0c2', '#8a5a44', 0], [130, 150, 130, '#cfe6f7', '#c8553d', 1],
     [330, 170, 150, '#ffe08a', '#c8553d', 1], [500, 150, 196, '#cfe6f7', '#2f8f8a', 0], [652, 186, 128, '#ffb39a', '#8a5a44', 1],
     [840, 160, 176, '#bfe8de', '#c8553d', 0], [1002, 200, 140, '#fff4e0', '#2f8f8a', 1], [1205, 150, 118, '#ffd0c2', '#8a5a44', 0],
     [1356, 176, 162, '#ffe08a', '#c8553d', 1], [1534, 170, 140, '#cfe6f7', '#2f8f8a', 0], [1704, 170, 160, '#ffb39a', '#c8553d', 1],
+    [1894, 160, 138, '#fff4e0', '#8a5a44', 0], [2074, 176, 158, '#cfe6f7', '#c8553d', 1],
   ];
   let houses = '';
   HOUSES.forEach(([x, w, h, wall, roof, door], k) => {
@@ -79,40 +81,62 @@ function createBackdrop(host) {
 
   /* ---------- Cây thông ---------- */
   const T = { x: 200, top: 250, base: 760 };
-  let tree = `<rect x="${T.x - 18}" y="${T.base - 50}" width="36" height="56" fill="#8a5a3c"/>`;
-  const tiers = [[250, 380, 200], [330, 490, 280], [420, 600, 360], [520, 715, 440]];   // [đỉnh, đáy, rộng]
-  const ornaments = [];
-  tiers.forEach(([y0, y1, w], i) => {
-    const half = w / 2, n = 5 + i, apex = y0 - (i ? 40 : 60);
-    let bottom = '';
-    for (let j = n; j > 0; j--) { const xa = T.x - half + (w * j) / n, xb = T.x - half + (w * (j - 1)) / n; bottom += ` Q${((xa + xb) / 2).toFixed(1)} ${y1 + 20} ${xb.toFixed(1)} ${y1}`; }
-    tree += `<path d="M${T.x} ${apex} L${T.x + half} ${y1}${bottom} Z" fill="${i % 2 ? '#2e9a63' : '#36ad70'}"/>`;
-    tree += `<path d="M${T.x} ${apex} L${T.x + half} ${y1} L${T.x + half * 0.35} ${y1}Z" fill="#1f7a4c" opacity=".35"/>`;
-    // tuyết đọng dọc mép dưới tầng
-    let snow = `M${T.x - half - 4} ${y1 - 4}`;
-    for (let j = 0; j < n; j++) { const xa = T.x - half + (w * j) / n, xb = T.x - half + (w * (j + 1)) / n; snow += ` Q${((xa + xb) / 2).toFixed(1)} ${y1 + 16} ${xb.toFixed(1)} ${y1 - 4}`; }
-    snow += ` L${T.x + half * 0.78} ${y1 - 14}`;
-    for (let j = n; j > 0; j--) { const xa = T.x - half * 0.78 + (w * 0.78 * j) / n, xb = T.x - half * 0.78 + (w * 0.78 * (j - 1)) / n; snow += ` Q${((xa + xb) / 2).toFixed(1)} ${y1 - 2} ${xb.toFixed(1)} ${y1 - 14}`; }
-    tree += `<path d="${snow}Z" fill="#fff"/>`;
-    for (let j = 0; j < 3 + i; j++) {
-      const p = (j + 0.5) / (3 + i), oy = y1 - 30 - rnd() * 40, wAt = half * ((oy - (y0 - 40)) / (y1 - y0 + 40));
-      ornaments.push([T.x - wAt * 0.8 + wAt * 1.6 * p, oy]);
+  const f1 = (n) => n.toFixed(1);
+  /* 4 tầng "váy" xếp lớp: vẽ từ tầng DƯỚI lên tầng TRÊN để mép váy tầng trên phủ lên vai tầng dưới (không lộ đỉnh nhọn).
+     Mỗi tầng: cổ hẹp, sườn hơi cong, đáy gợn sóng, viền đậm; nửa phải tối hơn; dải tuyết gợn sóng lộ ra ngay dưới váy tầng trên. */
+  const tiers = [                                  // [y cổ, y đáy, rộng cổ, rộng đáy]
+    [T.top - 40, 400, 0, 220], [345, 520, 96, 310], [455, 625, 140, 390], [560, 728, 180, 460],
+  ];
+  const TFILL = ['#3fb873', '#37aa6a', '#30995f', '#2a8b56'];
+  let tree = `<rect x="${T.x - 18}" y="${T.base - 60}" width="36" height="66" rx="4" fill="#8a5a3c"/><rect x="${T.x + 4}" y="${T.base - 60}" width="14" height="66" fill="#000" opacity=".12"/>`;
+  let tips = '', deco = '';
+  for (let i = tiers.length - 1; i >= 0; i--) {
+    const [yt, yb, wt, wb] = tiers[i], n = 5 + i, ht = wt / 2, hb = wb / 2, ym = f1((yt + yb) / 2 + 10);
+    let d = `M${f1(T.x - hb)} ${yb} Q${f1(T.x - hb * 0.44 - ht * 0.5)} ${ym} ${f1(T.x - ht)} ${yt}`;
+    if (wt) d += ` Q${T.x} ${yt - 10} ${f1(T.x + ht)} ${yt}`;
+    d += ` Q${f1(T.x + hb * 0.44 + ht * 0.5)} ${ym} ${f1(T.x + hb)} ${yb}`;
+    for (let j = n; j > 0; j--) { const xa = T.x - hb + (wb * j) / n, xb = T.x - hb + (wb * (j - 1)) / n; d += ` Q${f1((xa + xb) / 2)} ${yb + 18} ${f1(xb)} ${yb}`; }
+    d += 'Z';
+    tree += `<clipPath id="bg-tier${i}"><path d="${d}"/></clipPath><path d="${d}" fill="${TFILL[i]}" stroke="#1f6e45" stroke-width="3" stroke-linejoin="round"/>`;
+    tree += `<g clip-path="url(#bg-tier${i})"><path d="M${T.x + 6} ${yt - 20} Q${T.x + 20} ${(yt + yb) / 2} ${f1(T.x + wb * 0.18)} ${yb + 40} H${T.x + wb} V${yt - 20}Z" fill="#14593a" opacity=".22"/>`;
+    tree += `<path d="M${f1(T.x - wb * 0.36)} ${yb - 10} Q${f1(T.x - wt * 0.3 - 10)} ${f1((yt + yb) / 2)} ${T.x - 8} ${yt + 14}" stroke="#7fdca4" stroke-width="7" fill="none" stroke-linecap="round" opacity=".45"/>`;
+    const yS = i ? tiers[i - 1][1] + 14 : yt + 46, m = 8;
+    let sn = `M${T.x - wb} ${yt - 40} H${T.x + wb} V${yS}`;
+    for (let j = m; j > 0; j--) { const xa = T.x - hb + (wb * j) / m, xb = T.x - hb + (wb * (j - 1)) / m; sn += ` Q${f1((xa + xb) / 2)} ${yS + (j % 2 ? 20 : 12)} ${f1(xb)} ${yS}`; }
+    tree += `<path d="${sn} H${T.x - wb}Z" fill="#fff"/><path d="M${T.x - hb} ${yS + 12} Q${T.x} ${yS + 24} ${T.x + hb} ${yS + 12}" stroke="#d6ebf7" stroke-width="3" fill="none" opacity=".7"/></g>`;
+    // tuyết đọng ở hai mũi váy
+    tips += `<path d="M${f1(T.x - hb - 6)} ${yb + 2} q12 -18 30 -10 q-6 14 -30 10z M${f1(T.x + hb + 6)} ${yb + 2} q-12 -18 -30 -10 q6 14 30 10z" fill="#fff"/>`;
+    // quả châu (tránh mép) + dây đèn võng theo tầng
+    const cnt = 3 + i;
+    for (let j = 0; j < cnt; j++) {
+      const p = (j + 0.5) / cnt, oy = yb - 26 - rnd() * 34, k = (oy - yt) / (yb - yt), wAt = (wt + (wb - wt) * k) / 2;
+      const ox = T.x - wAt * 0.75 + wAt * 1.5 * p, c = pick(['#e8443f', '#ffd23f', '#5ab8ff', '#ff8fd0'], i * 3 + j);
+      deco += `<circle cx="${f1(ox)}" cy="${f1(oy)}" r="11" fill="${c}" stroke="rgba(0,0,0,.15)" stroke-width="2"/><circle cx="${f1(ox - 3.5)}" cy="${f1(oy - 3.5)}" r="3.5" fill="#fff" opacity=".75"/>`;
     }
-  });
-  ornaments.forEach(([ox, oy], i) => {
-    const c = pick(['#e8443f', '#ffd23f', '#5ab8ff', '#ff8fd0'], i);
-    tree += `<circle cx="${ox.toFixed(1)}" cy="${oy.toFixed(1)}" r="11" fill="${c}"/><circle cx="${(ox - 3.5).toFixed(1)}" cy="${(oy - 3.5).toFixed(1)}" r="3.5" fill="#fff" opacity=".7"/>`;
-  });
-  // dây đèn quấn chéo
-  for (let g = 0; g < 4; g++) {
-    const yA = 300 + g * 105, yBb = yA + 70, wA = 50 + g * 45, wB = 70 + g * 45;
-    for (let i = 0; i <= 9; i++) { const p = i / 9, bx = T.x - wA + (wA + wB) * p * 0.95, by = yA + (yBb - yA) * p + Math.sin(p * Math.PI) * 14; tree += tw(bx, by, 5, pick(BULB, i + g)); }
+    const yA = yt + (yb - yt) * 0.45, wA = (wt + (wb - wt) * 0.45) / 2;
+    for (let j = 0; j <= 8; j++) { const p = j / 8; deco += tw(T.x - wA * 0.92 + wA * 1.84 * p, yA + Math.sin(p * Math.PI) * 22, 5, pick(BULB, j + i)); }
   }
+  tree += tips + deco;
   tree += `<g id="bg-star" transform="translate(${T.x} ${T.top - 72})"><circle r="46" fill="#fff3a6" opacity=".45" class="tw"/>
     <path d="M0 -34 L9 -11 34 -10 14 6 21 31 0 17 -21 31 -14 6 -34 -10 -9 -11Z" fill="#ffd23f" stroke="#e8a800" stroke-width="3" stroke-linejoin="round"/><circle cx="-6" cy="-6" r="4" fill="#fff" opacity=".8"/></g>`;
-  // quà dưới gốc
-  const gift = (x, y, w, h, c, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/><rect x="${x + w / 2 - 5}" y="${y}" width="10" height="${h}" fill="${r}"/><rect x="${x - 3}" y="${y - 2}" width="${w + 6}" height="12" rx="3" fill="${c}"/><path d="M${x + w / 2} ${y - 1} q-14 -14 -16 -2 q2 6 16 2 q14 4 16 -2 q-2 -12 -16 2z" fill="${r}"/>`;
-  tree += gift(T.x - 110, T.base - 40, 60, 46, '#e8443f', '#ffd23f') + gift(T.x + 52, T.base - 32, 52, 40, '#2fa39b', '#fff4e0') + gift(T.x - 30, T.base - 20, 44, 30, '#ffd23f', '#e8443f');
+  // quà dưới gốc: hộp vuông có nơ, hộp tròn, hộp cao; xếp hai bên gốc, vài hộp chồng lên nhau
+  const gift = (x, y, w, h, c, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/><rect x="${x + w - 9}" y="${y}" width="9" height="${h}" rx="3" fill="#000" opacity=".1"/><rect x="${x + w / 2 - 5}" y="${y}" width="10" height="${h}" fill="${r}"/><rect x="${x - 3}" y="${y - 2}" width="${w + 6}" height="12" rx="3" fill="${c}"/><rect x="${x + w / 2 - 5}" y="${y - 2}" width="10" height="12" fill="${r}"/><path d="M${x + w / 2} ${y - 1} q-14 -14 -16 -2 q2 6 16 2 q14 4 16 -2 q-2 -12 -16 2z" fill="${r}"/>`;
+  const giftRound = (cx, yb, r, c, b) => `<ellipse cx="${cx}" cy="${yb - 4}" rx="${r}" ry="${r * 0.3}" fill="${c}" opacity=".8"/><rect x="${cx - r}" y="${yb - r * 1.1}" width="${r * 2}" height="${r * 1.1 - 4}" fill="${c}"/><ellipse cx="${cx}" cy="${yb - r * 1.1}" rx="${r}" ry="${r * 0.3}" fill="${c}"/><ellipse cx="${cx}" cy="${yb - r * 1.1 - 3}" rx="${r + 2}" ry="${r * 0.32}" fill="${b}"/><path d="M${cx - r} ${yb - r * 0.55} q${r} ${r * 0.3} ${r * 2} 0" stroke="${b}" stroke-width="6" fill="none"/><circle cx="${cx}" cy="${yb - r * 1.1 - 10}" r="7" fill="${b}"/>`;
+  tree += gift(T.x - 176, T.base - 30, 46, 36, '#2fa39b', '#ffd23f')
+    + giftRound(T.x + 152, T.base + 2, 26, '#ff8fd0', '#fff4e0')
+    + gift(T.x - 128, T.base - 66, 54, 78, '#5ab8ff', '#fff4e0')
+    + gift(T.x - 110, T.base - 40, 60, 46, '#e8443f', '#ffd23f')
+    + gift(T.x + 52, T.base - 32, 52, 40, '#2fa39b', '#fff4e0')
+    + gift(T.x + 60, T.base - 62, 36, 28, '#ffd23f', '#e8443f')
+    + gift(T.x + 104, T.base - 22, 40, 30, '#e8443f', '#fff4e0')
+    + gift(T.x - 30, T.base - 20, 44, 30, '#ffd23f', '#e8443f')
+    + gift(T.x - 62, T.base - 8, 30, 22, '#ff8fd0', '#5ab8ff');
+
+  /* cây thông nhỏ phủ tuyết ở hai mép (chỉ thấy trên màn rộng hơn 16:9) */
+  const pine = (x, yb, s) => `<g transform="translate(${x} ${yb}) scale(${s})"><ellipse cx="0" cy="4" rx="70" ry="12" fill="#9fc3da" opacity=".35"/><rect x="-10" y="-40" width="20" height="44" fill="#8a5a3c"/>
+    <path d="M0 -250 L60 -150 H35 L80 -70 H48 L95 -30 H-95 L-48 -70 H-80 L-35 -150 H-60Z" fill="#2e9a63" stroke="#1f6e45" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M0 -250 L60 -150 H35 L80 -70 H48 L95 -30 H0Z" fill="#14593a" opacity=".2"/>
+    <path d="M0 -250 L26 -207 Q12 -198 0 -204 Q-12 -198 -26 -207Z M-35 -150 L-24 -168 Q0 -158 24 -168 L35 -150 Q16 -142 0 -148 Q-18 -142 -35 -150Z M-48 -70 L-37 -88 Q0 -78 37 -88 L48 -70 Q22 -62 0 -68 Q-24 -62 -48 -70Z" fill="#fff"/></g>`;
 
   /* ---------- Đèn đường ---------- */
   const lamp = (x, yb, h) => `<g transform="translate(${x} ${yb})">
@@ -144,13 +168,13 @@ function createBackdrop(host) {
     <radialGradient id="bg-sun"><stop offset="0" stop-color="#fffbe8"/><stop offset=".35" stop-color="#fff3c4" stop-opacity=".8"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
     <linearGradient id="bg-ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3f0f8"/><stop offset=".35" stop-color="#f4faff"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
   </defs>
-  <rect x="-400" y="-100" width="2400" height="1100" fill="url(#bg-sky)"/>
+  <rect x="-900" y="-200" width="3400" height="1300" fill="url(#bg-sky)"/>
   <circle cx="300" cy="120" r="170" fill="url(#bg-sun)"/>
   <g id="bg-clouds">${CLOUDS.map(([x, y, s]) => `<g class="cloud" data-x="${x}" data-y="${y}">${cloud(s)}</g>`).join('')}</g>
   <g id="bg-far">
-    <path d="M-400 560 Q-200 470 0 520 Q180 450 380 510 Q560 440 760 500 Q960 430 1160 495 Q1380 440 1560 505 Q1760 450 2000 520 V900 H-400Z" fill="#dcedf8"/>
-    <path d="M-400 600 Q-120 540 200 575 Q520 520 860 570 Q1200 525 1520 575 Q1780 540 2000 580 V900 H-400Z" fill="#cfe5f4"/>
-    ${Array.from({ length: 26 }, (_, i) => { const x = -300 + i * 88 + rnd() * 40, y = 585 - rnd() * 30, s = 0.7 + rnd() * 0.5; return `<path d="M${x} ${y - 70 * s} l${22 * s} ${70 * s} h${-44 * s}z" fill="#b5d3e6"/><path d="M${x} ${y - 70 * s} l${9 * s} ${28 * s} q${-9 * s} ${6 * s} ${-18 * s} 0z" fill="#fff"/>`; }).join('')}
+    <path d="M-900 540 Q-650 470 -400 530 Q-200 470 0 520 Q180 450 380 510 Q560 440 760 500 Q960 430 1160 495 Q1380 440 1560 505 Q1760 450 2000 520 Q2220 460 2500 530 V1000 H-900Z" fill="#dcedf8"/>
+    <path d="M-900 590 Q-640 545 -400 600 Q-120 540 200 575 Q520 520 860 570 Q1200 525 1520 575 Q1780 540 2000 580 Q2240 545 2500 590 V1000 H-900Z" fill="#cfe5f4"/>
+    ${Array.from({ length: 38 }, (_, i) => { const x = -800 + i * 88 + rnd() * 40, y = 585 - rnd() * 30, s = 0.7 + rnd() * 0.5; return `<path d="M${x} ${y - 70 * s} l${22 * s} ${70 * s} h${-44 * s}z" fill="#b5d3e6"/><path d="M${x} ${y - 70 * s} l${9 * s} ${28 * s} q${-9 * s} ${6 * s} ${-18 * s} 0z" fill="#fff"/>`; }).join('')}
     <g id="bg-wheel">
       <path d="M${W.x} ${W.y} L${W.x - 120} 660 M${W.x} ${W.y} L${W.x + 120} 660" stroke="#e9f3f9" stroke-width="16" stroke-linecap="round"/>
       <path d="M${W.x} ${W.y} L${W.x - 120} 660 M${W.x} ${W.y} L${W.x + 120} 660" stroke="#9cb4c6" stroke-width="5"/>
@@ -163,22 +187,25 @@ function createBackdrop(host) {
     </g>
   </g>
   <g id="bg-mid">
-    <path d="M-400 652 Q800 628 2000 652 V900 H-400Z" fill="url(#bg-ground)"/>
+    <path d="M-900 652 Q800 628 2500 652 V1000 H-900Z" fill="url(#bg-ground)"/>
     ${houses}
-    <path d="M-400 646 Q800 640 2000 646 L2000 662 Q800 656 -400 662Z" fill="#fff"/>
+    <path d="M-900 646 Q800 640 2500 646 L2500 662 Q800 656 -900 662Z" fill="#fff"/>
     ${lamp(1060, 690, 190)}
   </g>
   <g id="bg-near">
-    <ellipse cx="${T.x}" cy="${T.base + 6}" rx="170" ry="22" fill="#9fc3da" opacity=".35"/>
+    <ellipse cx="${T.x}" cy="${T.base + 8}" rx="215" ry="24" fill="#9fc3da" opacity=".35"/>
+    ${pine(-170, 770, 1)}${pine(-330, 740, 0.75)}
     ${tree}
     ${lamp(1560, 740, 230)}
+    ${pine(1800, 770, 0.95)}${pine(1960, 745, 0.7)}
   </g>
   <g id="bg-fore">
-    <path d="M-200 900 L-200 800 Q-60 770 80 812 Q180 840 260 900Z" fill="#fff"/><path d="M-200 820 Q-60 790 80 826" stroke="#dcecf7" stroke-width="6" fill="none"/>
+    <path d="M-700 1000 V830 Q-460 790 -200 800 Q-60 770 80 812 Q180 840 260 900 V1000Z" fill="#fff"/><path d="M-200 820 Q-60 790 80 826" stroke="#dcecf7" stroke-width="6" fill="none"/>
     ${bush(40, 820, 0.9)}
-    <path d="M1250 900 Q1360 850 1500 845 Q1640 840 1800 870 V900Z" fill="#fff"/>
+    <path d="M1250 900 Q1360 850 1500 845 Q1640 840 1800 870 Q2000 830 2300 850 V1000 H1250Z" fill="#fff"/>
     ${snowman}
     ${bush(1570, 852, 0.8)}
+    ${bush(-300, 850, 0.85)}${bush(1880, 860, 0.85)}
   </g>
 </svg>`;
 

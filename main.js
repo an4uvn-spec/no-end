@@ -197,7 +197,12 @@ function bindEvents() {
     else if (!muted) music.play().catch(() => {});
   });
 
-  window.addEventListener('resize', () => { resizeSnow(); placeHero(heroX); if (pointTarget) placePointer(pointTarget); });
+  window.addEventListener('resize', () => {
+    resizeSnow();
+    // chưa vào cảnh 1: Pin đứng chờ ngoài mép trái MÀN HÌNH → tính lại theo khung mới (xoay máy, thanh Safari co giãn)
+    placeHero(scene < 1 ? startX() : heroX);
+    if (pointTarget) placePointer(pointTarget);
+  });
 }
 
 /* ===== Âm thanh ===== */
