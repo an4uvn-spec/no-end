@@ -5,7 +5,7 @@ const CONTENT = {
   recipientParam: 'to',          // ?to=Tên → "Gửi Tên"
   defaultRecipient: 'MM',
   // [chữ trong ngoặc vuông] được tô màu nhấn
-  gateTitle: 'Giáng Sinh\n[An Lành]',
+  gateTitle: 'Merry\n[Christmas]',
   startBtn: 'Chạm để bắt đầu 🎄',
   envelopeTo: 'Gửi {name}',      // chữ viết tay trên phong bì
   ctaSurprise: 'Hmm...có quên gì ko nhỉ?',

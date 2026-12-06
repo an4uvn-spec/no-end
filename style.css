@@ -138,15 +138,6 @@ button, a { font: inherit; touch-action: manipulation; }
   transition: opacity .9s ease, transform .9s ease;
 }
 body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-events: none; visibility: hidden; transition: opacity .9s ease, transform .9s ease, visibility 0s .9s; }
-.gate-chip {
-  font-family: var(--round); font-weight: 700;
-  font-size: clamp(13px, calc(3.8 * var(--qh)), 18px);
-  color: var(--brown);
-  background: rgba(255, 255, 255, .92);
-  padding: .3em 1.1em .15em;
-  border-radius: 999px;
-  box-shadow: 0 3px 0 var(--paper-edge);
-}
 .gate-title {
   font-family: var(--round);
   font-weight: 800;
