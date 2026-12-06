@@ -300,7 +300,7 @@ function hidePointer() {
 function show(el, on = true) { el.classList.toggle('show', on); }
 
 /* Cảnh 0 — Cổng */
-function enter0() { els.veil.classList.remove('off'); }
+function enter0() { els.veil.classList.remove('off'); startSnow(); }   // tuyết rơi từ cảnh 0 tới hết
 
 function onStart(e) {
   e.stopPropagation();
@@ -335,8 +335,7 @@ async function enter1() {
   // vẫy chào người xem
   hero.set({ armR: 150, tilt: -4 }).wave(true); await sleep(2300);
   hero.wave(false).set({ armR: 6, tilt: 0 }).expr('smile'); await sleep(500);
-  // bông tuyết đầu tiên
-  startSnow();
+  // ngước nhìn tuyết, đưa tay hứng
   hero.set({ lookY: -1, lookX: 0.4, tilt: 5 }).expr('wow'); await sleep(700);
   hero.set({ armR: 70 }); await sleep(800);
   goTo(2);
