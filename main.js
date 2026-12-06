@@ -311,8 +311,8 @@ function onStart(e) {
 /* Cảnh 1 — Pin vác túi đi vào (dáng nghiêng), dừng, quay mặt ra, đặt túi xuống, vẫy tay.
    Bông tuyết đầu tiên → ngước nhìn, đưa tay hứng; tuyết rơi từ đây tới hết. Tự sang cảnh 2. */
 async function enter1() {
+  const tk = token;
   els.veil.classList.add('off');
-  bg.sleigh();                      // xe tuần lộc bắt đầu bay ngang trời (đi rồi vòng lại, lặp)
   if (reduced) {
     hero.now({ facing: 0, armL: 150 });
     placeHero(HOME); bg.setCam(0);
@@ -335,11 +335,34 @@ async function enter1() {
   hero.set({ armL: 6, crouch: 0, tilt: 0, lookX: 0, lookY: 0 }).expr('happy').jump(10); await sleep(800);
   // vẫy chào người xem
   hero.set({ armR: 150, tilt: -4 }).wave(true); await sleep(2300);
-  hero.wave(false).set({ armR: 6, tilt: 0 }).expr('smile'); await sleep(500);
-  // ngước nhìn tuyết, đưa tay hứng
+  hero.wave(false).set({ armR: 6, tilt: 0 }).expr('smile');
+  // xe tuần lộc bay tới từ mép trái (còn khuất ~1 giây); Pin ngước nhìn tuyết, đưa tay hứng, rồi dõi mắt theo xe.
+  // Khi túi quà trên xe bay qua chỗ thả, phong bì bật ra → cảnh 2 (thư rơi từ đúng chỗ chiếc xe).
+  const drop = deliver(tk);
+  await sleep(500);
   hero.set({ lookY: -1, lookX: 0.4, tilt: 5 }).expr('wow'); await sleep(700);
-  hero.set({ armR: 70 }); await sleep(800);
+  hero.set({ armR: 70 });
+  dropPt = await drop;
   goTo(2);
+}
+/* Lượt giao thư: xe bay trái → phải; trả về điểm thả (toạ độ sân khấu) khi túi quà trên xe tới phía trên chỗ thư sẽ rơi */
+let dropPt = null;
+function deliver(tk) {
+  const W = els.stage.clientWidth, H = els.stage.clientHeight, { x: tx } = handPoint();
+  return new Promise((res) => {
+    let done = false, seen = false;
+    bg.fly({ dir: 1, dur: 8, y: 190, dropX: ((tx + W * 0.16) / W) * 1600,
+      onDrop: (p) => { done = true; if (tk === token) res({ x: (p.x / 1600) * W, y: (p.y / 900) * H }); } });
+    (function follow() {                                  // mắt Pin dõi theo xe
+      if (done || tk !== token) return;
+      const p = bg.sleighPos();
+      if (p && p.x > -60) {
+        if (!seen) { seen = true; hero.set({ armR: 6 }).expr('wow'); }
+        hero.set({ lookX: clamp(((p.x / 1600) * W - tx) / (W * 0.22), -1, 1), lookY: -1 });
+      }
+      requestAnimationFrame(follow);
+    })();
+  });
 }
 
 /* Cảnh 2 — Phong bì rơi như chiếc lá; Pin dõi mắt theo, giơ tay đón, ôm vào lòng */
@@ -349,7 +372,8 @@ async function enter2() {
   const { x: tx, y: ty } = handPoint();
   const W = els.stage.clientWidth, H = els.stage.clientHeight;
   const ew = env.offsetWidth, eh = env.offsetHeight;
-  const put = (x, y, rot = 0, sy = 1) => { env.style.transform = `translate(${(x - ew / 2).toFixed(1)}px, ${(y - eh / 2).toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scaleY(${sy.toFixed(3)})`; };
+  // sc: phong bì bật ra từ xe nhỏ rồi to dần
+  const put = (x, y, rot = 0, sy = 1, sc = 1) => { env.style.transform = `translate(${(x - ew / 2).toFixed(1)}px, ${(y - eh / 2).toFixed(1)}px) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)}, ${(sc * sy).toFixed(3)})`; };
 
   if (reduced) {
     put(tx, ty);
@@ -359,15 +383,15 @@ async function enter2() {
     await sleep(1300);
   } else {
     env.style.transition = 'none';
-    const D = 6500, t0 = performance.now(), y0 = -eh;
+    const D = 6000, t0 = performance.now(), sx = dropPt ? dropPt.x : tx + W * 0.16, y0 = dropPt ? dropPt.y : -eh;
     await new Promise((res) => (function f(now) {
       if (tk !== token) return;
       const p = Math.min(1, (now - t0) / D);
       const decay = Math.pow(1 - p, 0.9), ph = 2 * Math.PI * 2.75 * p, fy = 1 - Math.pow(1 - p, 1.6);
-      const x = tx + W * 0.16 * (1 - p) + W * 0.075 * Math.sin(ph) * decay;
+      const x = tx + (sx - tx) * (1 - p) + W * 0.075 * Math.sin(ph) * decay;
       const y = y0 + (ty - y0) * fy - H * 0.025 * Math.pow(Math.sin(ph), 2) * decay;
-      put(x, y, 26 * Math.cos(ph) * decay, 1 - 0.22 * Math.abs(Math.sin(ph)) * decay);
-      env.style.opacity = String(Math.min(1, p / 0.04));
+      put(x, y, 26 * Math.cos(ph) * decay, 1 - 0.22 * Math.abs(Math.sin(ph)) * decay, Math.min(1, 0.35 + p / 0.08 * 0.65));
+      env.style.opacity = String(Math.min(1, p / 0.03));
       // mắt dõi theo phong bì; gần tới thì giơ hai tay đón
       hero.set({ lookX: clamp((x - tx) / (W * 0.12), -1, 1), lookY: clamp(-1 + p * 1.5, -1, 0.4) });
       if (p > 0.7) hero.set({ armL: 150, armR: 150 });
@@ -385,6 +409,10 @@ async function enter2() {
   hero.wiggle(true);                                     // phong bì rung nhẹ định kỳ
   els.hit.classList.add('on');
   later(() => { if (scene === 2) pointAt(els.hit); }, 3000);   // chưa chạm thì hiện tay chỉ
+  // ~8 giây sau xe vòng lại từ phải sang trái (như ông già Noel ngó xem thư tới tay chưa);
+  // nếu người xem vẫn chưa chạm phong bì thì cứ ~30 giây bay ngang một lượt, đổi chiều mỗi lần. Cảnh 3 (đọc thư) không bay.
+  const again = (dir, ms) => later(() => { if (scene !== 2) return; bg.fly({ dir, dur: 13, y: dir < 0 ? 150 : 210 }); again(-dir, 30000); }, ms);
+  again(-1, 8000);
 }
 
 /* Thẻ phóng ra phía còn trống so với nhân vật */
@@ -515,6 +543,7 @@ function onGiftTap() {
 async function celebrate() {
   await sleep(500);
   hero.set({ gift: 0, armL: 160, armR: 160 }).expr('happy').jump(40);
+  bg.fly({ dir: 1, dur: 11, y: 170 });                    // xe tuần lộc bay ngang chúc mừng
   await sleep(900);
   hero.jump(30); await sleep(900);
   hero.set({ armL: 6, armR: 6 }).expr('smile');
@@ -525,6 +554,7 @@ async function celebrate() {
 function replay() {
   clearTimers();
   token++;
+  bg.stopSleigh(); dropPt = null;
   busy = false;
   els.dim.classList.remove('on');
   hidePointer();

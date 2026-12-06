@@ -3,7 +3,7 @@
    Lớp xa → gần: trời · mây · đồi xa + đu quay · dãy nhà · cây thông/đèn · tiền cảnh.
    Nhà nhiều kiểu (mái nhọn, mái bậc thang, tiệm mái hiên, tháp đồng hồ, nhà bánh gừng); thông nhỏ xếp lớp như cây lớn.
    Bất ngờ ở hai mép (chỉ thấy khi màn rộng hơn 16:9): trái — hồ băng có cánh cụt con trượt; phải — tuần lộc bước ra từ sau cây thông, hòm thư đỏ.
-   setCam(x): lia máy ngang, mỗi lớp trôi theo hệ số riêng (parallax). sleigh(): bắt đầu lịch bay của xe tuần lộc. */
+   setCam(x): lia máy ngang, mỗi lớp trôi theo hệ số riêng (parallax). fly()/stopSleigh(): xe tuần lộc bay từng lượt theo lệnh của main.js. */
 
 function createBackdrop(host, opt = {}) {
   let uid = 0; const nid = (p) => `${p}${++uid}`;
@@ -250,7 +250,7 @@ function createBackdrop(host, opt = {}) {
     <rect x="-20" y="-96" width="40" height="22" rx="4" fill="#fff8ea"/><path d="M-12 -88 l4 4 4 -4 4 4 4 -4 4 4" stroke="#e8443f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
     <path d="M-34 -118 Q-32 -142 0 -142 Q32 -142 34 -118 q-8 6 -14 0 q-8 7 -14 0 q-6 6 -12 0 q-8 6 -14 0 q-6 7 -14 0z" fill="#fff"/></g>`;
   // trên trời (ai cũng thấy): thỉnh thoảng một cỗ xe tuần lộc bay ngang
-  const sleigh = `<g id="bg-sleigh"><g transform="scale(.7)">
+  const sleigh = `<g id="bg-sleigh" style="display:none"><g transform="scale(.7)">
     ${[0, 64].map((dx, n) => `<g transform="translate(${dx} 0)"><g class="dr-body">
       ${[[-10, 3, 0], [-3, 4, 1], [16, 2, 2], [22, 1, 3]].map(([hx, hy, i]) => `<path class="dr-leg" data-hx="${hx}" data-hy="${hy}" transform="translate(${hx} ${hy})" d="M0 0 L1 8 L-2 15" stroke="${i % 2 ? '#7a4a2a' : '#8f5a33'}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
       <path d="M-16 -4 q14 -10 30 -4 q6 2 10 -6 l6 2 q-2 10 -10 14 q-18 6 -36 2z" fill="#a8693e"/><path d="M-16 -2 q-6 -6 -2 -10 q2 4 6 4z" fill="#f0d8b4"/>
@@ -294,8 +294,8 @@ function createBackdrop(host, opt = {}) {
   </defs>
   <rect x="-900" y="-200" width="3400" height="1300" fill="url(#bg-sky)"/>
   <circle cx="300" cy="120" r="170" fill="url(#bg-sun)"/>
-  <g id="bg-sky2">${sleigh}</g>
   <g id="bg-clouds">${CLOUDS.map(([x, y, s]) => `<g class="cloud" data-x="${x}" data-y="${y}">${cloud(s)}</g>`).join('')}</g>
+  <g id="bg-sky2">${sleigh}<g id="bg-burst" style="display:none"><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#ffd23f"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#fff3a6"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#ffffff"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#ffd23f"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#ffb3a1"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#fff3a6"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#ffffff"/><path d="M0 -7 L2 -2 7 0 2 2 0 7 -2 2 -7 0 -2 -2Z" fill="#ffd23f"/></g></g>
   <g id="bg-far">
     <path d="M-900 540 Q-650 470 -400 530 Q-200 470 0 520 Q180 450 380 510 Q560 440 760 500 Q960 430 1160 495 Q1380 440 1560 505 Q1760 450 2000 520 Q2220 460 2500 530 V1000 H-900Z" fill="#dcedf8"/>
     <path d="M-900 590 Q-640 545 -400 600 Q-120 540 200 575 Q520 520 860 570 Q1200 525 1520 575 Q1780 540 2000 580 Q2240 545 2500 590 V1000 H-900Z" fill="#cfe5f4"/>
@@ -346,10 +346,12 @@ function createBackdrop(host, opt = {}) {
   const wkLegs = [...svg.querySelectorAll('#bg-deer .wk-leg')];
   const slEl = svg.querySelector('#bg-sleigh'), clocks = [...svg.querySelectorAll('.clock')];
   const drLegs = [...svg.querySelectorAll('#bg-sleigh .dr-leg')], drBodies = [...svg.querySelectorAll('#bg-sleigh .dr-body')];
-  // xe tuần lộc: bắt đầu khi main.js gọi sleigh() (đầu cảnh 1). Mỗi chu kỳ: bay trái → phải (SL_DUR giây), nghỉ SL_BACK giây,
-  // vòng lại phải → trái, rồi nghỉ SL_REST giây trước chu kỳ sau.
-  const SL_DUR = 13, SL_BACK = 10, SL_REST = opt.sleighRest || 25, SL_CYCLE = 2 * SL_DUR + SL_BACK + SL_REST;
-  let slStart = opt.sleighFirst ?? null;
+  // xe tuần lộc: main.js ra lệnh từng lượt bay bằng fly() (giao thư cuối cảnh 1, vòng lại ở cảnh 2, chúc mừng ở cảnh 4).
+  // Một lượt: bay ngang từ mép này sang mép kia trong `dur` giây ở độ cao `y`; nếu có dropX thì khi túi quà trên xe
+  // bay qua toạ độ đó, lấp lánh một chút và gọi onDrop({x, y}) (toạ độ khung 1600×900) để main.js thả phong bì.
+  const burstEl = svg.querySelector('#bg-burst'), burstStars = [...burstEl.children];
+  let pass = null, burst = null;
+  const SACK = { x: -77, y: -25 };                                          // túi quà trên xe, so với gốc xe (đã nhân tỉ lệ .7)
   const rim = svg.querySelector('#bg-rim'), cabEls = [...svg.querySelectorAll('.cab')], cloudEls = [...svg.querySelectorAll('.cloud')];
   const K = { sky2: 0.05, clouds: 0.08, far: 0.18, mid: 0.45, near: 0.75, fore: 1 };   // hệ số parallax
   let cam = 0, t = 0, last = 0, raf = 0;
@@ -385,19 +387,32 @@ function createBackdrop(host, opt = {}) {
       const look = p >= 5 && p < 9 ? Math.sin(((p - 5) / 4) * Math.PI) : 0;
       drTilt.setAttribute('transform', `translate(-40 -108) rotate(${(-12 * look + Math.sin(t * 1.6) * 3 * look).toFixed(1)})`);
       drEye.setAttribute('transform', `translate(0 -28) scale(1 ${(t % 3.3) < 0.14 ? 0.1 : 1}) translate(0 28)`); }
-    // xe tuần lộc bay ngang trời: đi trái → phải, nghỉ, vòng lại phải → trái (quay đầu), nghỉ dài rồi lặp
-    { const q = slStart === null ? -1 : t - slStart, c = q < 0 ? -1 : q % SL_CYCLE;
-      let p = -1, dir = 1;
-      if (c >= 0 && c < SL_DUR) p = c / SL_DUR;
-      else if (c >= SL_DUR + SL_BACK && c < 2 * SL_DUR + SL_BACK) { p = (c - SL_DUR - SL_BACK) / SL_DUR; dir = -1; }
-      if (p >= 0) {
-        const x = dir > 0 ? -400 + p * 2500 : 2100 - p * 2500, y = (dir > 0 ? 230 - p * 80 : 190 - p * 50) + Math.sin(p * 18) * 8;
-        slEl.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(dir * (-4 + Math.cos(p * 18) * 2)).toFixed(1)}) scale(${dir} 1)`); slEl.style.display = '';
+    // xe tuần lộc: một lượt bay theo lệnh fly()
+    if (pass) {
+      const p = (t - pass.t0) / pass.dur, dir = pass.dir;
+      if (p > 1) { pass = null; slEl.style.display = 'none'; }
+      else {
+        const x = dir > 0 ? -400 + p * 2500 : 2100 - p * 2500, y = pass.y - p * 40 + Math.sin(p * 18) * 8, rot = dir * (-4 + Math.cos(p * 18) * 2);
+        slEl.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${dir} 1)`); slEl.style.display = '';
         // phi nước đại: cặp chân trước và cặp chân sau đạp ngược pha nhau, thân nhún theo nhịp; hai con lệch nhịp một chút
         drLegs.forEach((l, j) => { const i = j % 4, n = j >> 2, ph = t * 9 + n * 1.3 + (i < 2 ? 0 : Math.PI) + (i % 2) * 0.5, base = i < 2 ? 10 : -10;
           l.setAttribute('transform', `translate(${l.dataset.hx} ${l.dataset.hy}) rotate(${(base + Math.sin(ph) * 38).toFixed(1)})`); });
-        drBodies.forEach((b, n) => b.setAttribute('transform', `translate(0 ${(Math.sin(t * 9 + n * 1.3) * 1.8).toFixed(2)}) rotate(${(Math.cos(t * 9 + n * 1.3) * 3).toFixed(1)})`)); }
-      else slEl.style.display = 'none'; }
+        drBodies.forEach((b, n) => b.setAttribute('transform', `translate(0 ${(Math.sin(t * 9 + n * 1.3) * 1.8).toFixed(2)}) rotate(${(Math.cos(t * 9 + n * 1.3) * 3).toFixed(1)})`));
+        const off = -cam * K.sky2, sx = x + dir * SACK.x, sy = y + SACK.y;
+        pass.pos = { x: sx + off, y: sy };
+        if (pass.dropX != null && !pass.dropped && (dir > 0 ? sx + off >= pass.dropX : sx + off <= pass.dropX)) {
+          pass.dropped = true; burst = { t0: t, x: sx, y: sy };
+          if (pass.onDrop) pass.onDrop({ x: sx + off, y: sy });
+        }
+      }
+    }
+    // lấp lánh khi thả thư: 8 ngôi sao nhỏ toả ra rồi mờ dần trong 1 giây
+    if (burst) {
+      const k = (t - burst.t0) / 1;
+      if (k > 1) { burst = null; burstEl.style.display = 'none'; }
+      else { burstEl.style.display = ''; burstStars.forEach((st, i) => { const a = (i / 8) * Math.PI * 2 + 0.3, r = 8 + 46 * k;
+        st.setAttribute('transform', `translate(${(burst.x + Math.cos(a) * r).toFixed(1)} ${(burst.y + Math.sin(a) * r).toFixed(1)}) scale(${(1.3 - k).toFixed(2)})`); st.style.opacity = (1 - k).toFixed(2); }); }
+    }
     // đồng hồ trên tháp chạy (chậm)
     clocks.forEach((c) => { const cx = c.dataset.cx, cy = c.dataset.cy;
       c.children[0].setAttribute('transform', `rotate(${((t * 6) % 360).toFixed(1)} ${cx} ${cy})`); c.children[1].setAttribute('transform', `rotate(${((t * 0.5) % 360).toFixed(1)} ${cx} ${cy})`); });
@@ -411,7 +426,10 @@ function createBackdrop(host, opt = {}) {
   return {
     svg,
     setCam(x) { cam = x; },
-    sleigh() { slStart = t; },
+    // một lượt xe tuần lộc: {dir: 1 trái→phải | -1 phải→trái, dur giây, y độ cao, dropX, onDrop}
+    fly(o = {}) { pass = { dir: o.dir || 1, dur: o.dur || 13, y: o.y ?? 200, dropX: o.dropX, onDrop: o.onDrop, dropped: false, t0: t, pos: null }; },
+    sleighPos() { return pass && pass.pos; },                                // vị trí túi quà trên xe (khung 1600×900) hoặc null
+    stopSleigh() { pass = null; burst = null; slEl.style.display = 'none'; burstEl.style.display = 'none'; },
     start() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } return this; },
     stop() { cancelAnimationFrame(raf); raf = 0; },
   };
