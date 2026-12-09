@@ -642,42 +642,36 @@ function camStart() {
 }
 
 
-/* ===== Tuyết (canvas, chậm & nhẹ) ===== */
-const flakes = [];
-const FLAKE_COUNT = 70;
-let snowRAF = 0;
-let lastT = 0;
-let snowCtx = null;
-let snowW = 0, snowH = 0;
+/* ===== Tuyết 3 tầng (canvas, chậm & nhẹ) =====
+   Mỗi tầng một canvas nằm ở độ sâu riêng trong #world: xa (hạt nhỏ, rơi chậm), giữa, gần (hạt to, nhanh hơn, trước Pin).
+   Tổng ~78 hạt. Toạ độ hạt tính theo tỉ lệ khung lớp nên đổi cỡ màn không phải sinh lại. */
+const SNOW_TIERS = [
+  { n: 40, r: [1.0, 1.9], v: [8, 15] },     // xa
+  { n: 28, r: [1.8, 3.0], v: [14, 24] },    // giữa
+  { n: 10, r: [3.4, 5.2], v: [24, 38] },    // gần
+];
+let snowRAF = 0, lastT = 0, snowFade = 0, snowLayers = [];
 
 function resizeSnow() {
-  const c = $('#snow');
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  snowW = els.app.clientWidth; snowH = els.app.clientHeight;      // khung #app (màn dọc đã đổi chiều)
-  c.width = snowW * dpr;
-  c.height = snowH * dpr;
-  if (snowCtx) snowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), k = els.stage.clientHeight / 390;   // cỡ hạt theo chiều cao sân khấu (iPhone ngang ≈ 390)
+  snowLayers.forEach((L) => {
+    L.w = L.c.clientWidth; L.h = L.c.clientHeight; L.k = k;
+    L.c.width = Math.round(L.w * dpr); L.c.height = Math.round(L.h * dpr);
+    L.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  });
 }
 
-let snowFade = 0;
 function startSnow() {
   if (snowRAF) return;                    // đã rơi thì rơi tiếp, không bao giờ dừng
-  snowCtx = $('#snow').getContext('2d');
+  const R = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  snowLayers = [...document.querySelectorAll('.ly.snow canvas')].map((c, i) => {
+    const T = SNOW_TIERS[i];
+    return { c, ctx: c.getContext('2d'), flakes: Array.from({ length: T.n }, () => ({
+      x: Math.random(), y: -0.1 + Math.random() * 1.1,   // phủ sẵn cả màn, hiện dần
+      r: R(T.r), vy: R(T.v), sway: 4 + Math.random() * 12, ph: Math.random() * Math.PI * 2, a: 0.6 + Math.random() * 0.4,
+    })) };
+  });
   resizeSnow();
-  flakes.length = 0;
-  const n = reduced ? 35 : FLAKE_COUNT;
-  const speed = reduced ? 0.6 : 1;
-  for (let i = 0; i < n; i++) {
-    flakes.push({
-      x: Math.random() * snowW,
-      y: -snowH * 0.1 + Math.random() * snowH * 1.1,   // phủ sẵn cả màn, hiện dần
-      r: 1.2 + Math.random() * 2.8,
-      vy: (10 + Math.random() * 22) * speed,                       // px/giây — chậm
-      sway: 6 + Math.random() * 14,
-      ph: Math.random() * Math.PI * 2,
-      a: 0.6 + Math.random() * 0.4,
-    });
-  }
   snowFade = 0;
   lastT = performance.now();
   snowRAF = requestAnimationFrame(tick);
@@ -687,26 +681,24 @@ function tick(t) {
   const dt = Math.min((t - lastT) / 1000, 0.05);
   lastT = t;
   snowFade = Math.min(1, snowFade + dt / 1.5);       // hiện dần trong 1,5 giây
-  const w = snowW, h = snowH;
-  snowCtx.clearRect(0, 0, w, h);
-  for (const f of flakes) {
-    f.y += f.vy * dt;
-    f.ph += dt * 0.6;
-    const x = f.x + Math.sin(f.ph) * f.sway;
-    if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
-    // viền xanh rất nhạt để bông tuyết vẫn thấy trên mây trắng
-    snowCtx.globalAlpha = f.a * 0.35 * snowFade;
-    snowCtx.fillStyle = '#7fb6d8';
-    snowCtx.beginPath();
-    snowCtx.arc(x, f.y + 0.6, f.r + 0.6, 0, Math.PI * 2);
-    snowCtx.fill();
-    snowCtx.globalAlpha = f.a * snowFade;
-    snowCtx.fillStyle = '#fff';
-    snowCtx.beginPath();
-    snowCtx.arc(x, f.y, f.r, 0, Math.PI * 2);
-    snowCtx.fill();
+  for (const L of snowLayers) {
+    const { ctx, w, h, k } = L;
+    ctx.clearRect(0, 0, w, h);
+    for (const f of L.flakes) {
+      f.y += (f.vy * k * dt) / h;
+      f.ph += dt * 0.6;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      const x = f.x * w + Math.sin(f.ph) * f.sway * k, y = f.y * h, r = f.r * k;
+      // viền xanh rất nhạt để bông tuyết vẫn thấy trên mây trắng
+      ctx.globalAlpha = f.a * 0.35 * snowFade;
+      ctx.fillStyle = '#7fb6d8';
+      ctx.beginPath(); ctx.arc(x, y + 0.6, r + 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = f.a * snowFade;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
-  snowCtx.globalAlpha = 1;
   snowRAF = requestAnimationFrame(tick);
 }
 
