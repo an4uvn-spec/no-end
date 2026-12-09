@@ -74,6 +74,20 @@ button, a { font: inherit; touch-action: manipulation; }
 }
 .ly { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transform-origin: 50% 50%; pointer-events: none; }
 .ly > svg, .ly > canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; display: block; }
+/* bóng giữa lớp (nhà, Pin, cây thông, tiền cảnh): đổ xuống dưới, màu theo bản nền */
+.ly.shadow { filter: drop-shadow(0 calc(1.2 * var(--qh)) calc(1.8 * var(--qh)) var(--shade, rgba(30, 55, 90, .28))); }
+/* sương: dải mờ ở chân trời, một lớp xa (đậm) một lớp gần (nhạt) */
+.ly.haze { top: -60%; bottom: -60%; left: -60%; right: -60%; }
+.ly.haze.h1 { background: linear-gradient(180deg, rgba(235, 245, 252, 0) 30%, rgba(235, 245, 252, .55) 56%, rgba(240, 248, 253, .3) 80%); }
+.ly.haze.h2 { background: linear-gradient(180deg, rgba(235, 245, 252, 0) 30%, rgba(235, 245, 252, .2) 56%, rgba(240, 248, 253, .08) 80%); }
+/* ánh nắng góc trên trái (chỗ mặt trời) + viền tối nhẹ quanh màn */
+#light, #grain { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none; }
+#light { background:
+    radial-gradient(60% 70% at 16% 8%, rgba(255, 236, 190, .38), rgba(255, 236, 190, 0) 70%),
+    radial-gradient(120% 90% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(30, 50, 80, .28) 100%); }
+/* hạt giấy: ảnh nhiễu lặp (main.js vẽ một lần), nhân màu */
+#grain { mix-blend-mode: multiply; opacity: .16; background-size: 220px 220px; }
+
 /* lớp phủ cả màn (rộng hơn 16:9) và dư ra một chút để máy trôi không lộ mép */
 .ly.wide { left: calc((var(--stage-w) - var(--app-w)) / 2 - 10%); right: calc((var(--stage-w) - var(--app-w)) / 2 - 10%); top: -10%; bottom: -10%; }
 /* đèn nhấp nháy: chỉ đổi opacity */
@@ -589,3 +603,17 @@ body[data-theme="night"] #loading { background: linear-gradient(180deg, #0b1438,
 /* lớp mờ cảnh 0: trắng sẽ làm trời tối thành xám đục → dùng màu của trời */
 body[data-theme="sunset"] #veil { background: rgba(60, 40, 100, .3); }
 body[data-theme="night"] #veil { background: rgba(8, 14, 40, .38); }
+/* chiều sâu theo bản nền: màu bóng, sương, ánh sáng */
+body[data-theme="sunset"] { --shade: rgba(70, 30, 80, .3); }
+body[data-theme="night"] { --shade: rgba(4, 8, 30, .42); }
+body[data-theme="sunset"] .ly.haze.h1 { background: linear-gradient(180deg, rgba(255, 190, 170, 0) 30%, rgba(255, 196, 176, .42) 56%, rgba(250, 205, 200, .22) 80%); }
+body[data-theme="sunset"] .ly.haze.h2 { background: linear-gradient(180deg, rgba(255, 190, 170, 0) 30%, rgba(255, 196, 176, .16) 56%, rgba(250, 205, 200, .06) 80%); }
+body[data-theme="night"] .ly.haze.h1 { background: linear-gradient(180deg, rgba(40, 60, 130, 0) 30%, rgba(60, 80, 150, .38) 55%, rgba(60, 80, 150, .22) 80%); }
+body[data-theme="night"] .ly.haze.h2 { background: linear-gradient(180deg, rgba(40, 60, 130, 0) 30%, rgba(60, 80, 150, .14) 55%, rgba(60, 80, 150, .06) 80%); }
+body[data-theme="sunset"] #light { background:
+    radial-gradient(55% 60% at 52% 49%, rgba(255, 200, 140, .3), rgba(255, 200, 140, 0) 70%),
+    radial-gradient(120% 90% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(60, 30, 80, .3) 100%); }
+body[data-theme="night"] #light { background:
+    radial-gradient(45% 55% at 21% 15%, rgba(200, 212, 255, .16), rgba(200, 212, 255, 0) 70%),
+    radial-gradient(120% 90% at 50% 45%, rgba(0, 0, 0, 0) 50%, rgba(4, 8, 30, .42) 100%); }
+body[data-theme="night"] #grain { opacity: .1; }

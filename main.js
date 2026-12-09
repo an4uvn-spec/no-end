@@ -585,16 +585,16 @@ function replay() {
 /* ===== Chiều sâu: lớp 3D + máy quay =====
    Lớp hệ số f đặt ở độ sâu z = P(1/f − 1) rồi phóng to 1/f → khi máy đứng yên trông y như bản phẳng,
    máy dịch đi thì lớp xa trôi ít, lớp gần trôi nhiều (thị sai thật). Chỉ dùng transform. */
-const DEPTH_BG = [['clouds', 0.09], ['sky2', 0.12], ['far', 0.2], ['mid', 0.46], ['near', 0.74], ['fore', 1]];
+const DEPTH_BG = [['clouds', 0.09], ['sky2', 0.12], ['far', 0.2], ['mid', 0.46, 1], ['near', 0.74, 1], ['fore', 1, 1]];   // [nhóm, hệ số f, có bóng]
 const F_SKY2 = 0.12, F_PIN = 0.62;
 let depthLayers = [], P = 0;
 const cam = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 function buildDepth() {
   const root = $('#bg-box svg'), NS = 'http://www.w3.org/2000/svg';
   root.setAttribute('overflow', 'visible');
-  for (const [id, f] of DEPTH_BG) {                 // tách từng nhóm của nền sang một tấm riêng (chuyển node, setCam vẫn chạy)
+  for (const [id, f, shadow] of DEPTH_BG) {                 // tách từng nhóm của nền sang một tấm riêng (chuyển node, setCam vẫn chạy)
     const el = document.createElement('div'), sv = document.createElementNS(NS, 'svg');
-    el.className = 'ly'; el.dataset.f = f; el.setAttribute('aria-hidden', 'true');
+    el.className = shadow ? 'ly shadow' : 'ly'; el.dataset.f = f; el.setAttribute('aria-hidden', 'true');
     sv.setAttribute('viewBox', '0 0 1600 900'); sv.setAttribute('preserveAspectRatio', 'xMidYMid slice'); sv.setAttribute('overflow', 'visible');
     sv.appendChild(root.querySelector('#bg-' + id));
     el.appendChild(sv); els.world.appendChild(el);
@@ -604,6 +604,18 @@ function buildDepth() {
   depthLayers.forEach((L) => els.world.appendChild(L.el));
   layoutDepth();
   camStart();
+  paperGrain();
+}
+/* hạt giấy: vẽ một lần ra ảnh 220×220 lặp lại */
+function paperGrain() {
+  const c = document.createElement('canvas'); c.width = c.height = 220;
+  const g = c.getContext('2d'), im = g.createImageData(220, 220);
+  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < im.data.length; i += 4) { const v = 200 + r() * 55 - (r() < 0.04 ? 60 : 0); im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  g.globalAlpha = 0.08; g.strokeStyle = '#7a6a55';
+  for (let i = 0; i < 70; i++) { g.beginPath(); const x = r() * 220, y = r() * 220, a = r() * 6.28, l = 4 + r() * 14; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+  $('#grain').style.backgroundImage = `url(${c.toDataURL()})`;
 }
 function layoutDepth() {
   P = els.stage.clientWidth * 1.15;
