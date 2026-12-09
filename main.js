@@ -104,7 +104,7 @@ function init() {
     letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
     btnStart: $('#btn-start'), btnReplay: $('#btn-replay'),
-    audio: $('#audio-toggle'), stage: $('#stage'), app: $('#app'),
+    audio: $('#audio-toggle'), stage: $('#stage'), app: $('#app'), view: $('#view'), world: $('#world'),
   });
 
   if (reduced) document.body.classList.add('reduced');
@@ -117,6 +117,7 @@ function init() {
     document.querySelector('meta[name="theme-color"]').content = THEME === 'night' ? '#0b1438' : '#4f4a9c';
   }
   bg = createBackdrop($('#bg-box'), { theme: THEME }).start();
+  buildDepth();
   hero = createPin($('#pin')).start();
   if (THEME !== 'day') tintForTheme($('#pin svg'), THEME);   // Pin ngả nhẹ theo ánh sáng (trước khi chép phong bì rơi)
   hero.to(fill(CONTENT.envelopeTo));
@@ -206,6 +207,7 @@ function bindEvents() {
   });
 
   window.addEventListener('resize', () => {
+    layoutDepth();
     resizeSnow();
     // chưa vào cảnh 1: Pin đứng chờ ngoài mép trái MÀN HÌNH → tính lại theo khung mới (xoay máy, thanh Safari co giãn)
     placeHero(scene < 1 ? startX() : heroX);
@@ -275,10 +277,10 @@ function walkTo(x1, dur) {
     })(t0);
   });
 }
-/* tâm món đồ trên tay (y = 200 trong khung Pin), toạ độ trong sân khấu */
+/* tâm món đồ trên tay (y = 200 trong khung Pin), toạ độ trong lớp Pin (cùng khung với sân khấu, không phụ thuộc máy quay) */
 function handPoint() {
-  const s = box(els.stage), h = box(els.hero);
-  return { x: h.left - s.left + h.width / 2, y: h.top - s.top + h.height * (204 / 316) };
+  const h = els.hero;
+  return { x: h.offsetLeft + heroX * els.stage.clientWidth + h.offsetWidth / 2, y: h.offsetTop + h.offsetHeight * (204 / 316) };
 }
 
 /* ===== Tay chỉ trỏ vào vật cần chạm (không kèm chữ) ===== */
@@ -356,17 +358,18 @@ async function enter1() {
 /* Lượt giao thư: xe bay trái → phải; trả về điểm thả (toạ độ sân khấu) khi túi quà trên xe tới phía trên chỗ thư sẽ rơi */
 let dropPt = null;
 function deliver(tk) {
-  const W = els.stage.clientWidth, H = els.stage.clientHeight, { x: tx } = handPoint();
+  const W = els.stage.clientWidth, { x: tx } = handPoint();
   return new Promise((res) => {
     let done = false, seen = false;
-    bg.fly({ dir: 1, dur: 8, y: 190, dropX: ((tx + W * 0.16) / W) * 1600,
-      onDrop: (p) => { done = true; if (tk === token) res({ x: (p.x / 1600) * W, y: (p.y / 900) * H }); } });
+    // xe ở lớp trời xa, phong bì ở lớp Pin: đổi toạ độ qua màn hình để thư bật ra đúng chỗ chiếc xe
+    bg.fly({ dir: 1, dur: 8, y: 190, dropX: pinToSky(tx + W * 0.16, 0).x,
+      onDrop: (p) => { done = true; if (tk === token) res(skyToPin(p)); } });
     (function follow() {                                  // mắt Pin dõi theo xe
       if (done || tk !== token) return;
       const p = bg.sleighPos();
       if (p && p.x > -60) {
         if (!seen) { seen = true; hero.set({ armR: 6 }).expr('wow'); }
-        hero.set({ lookX: clamp(((p.x / 1600) * W - tx) / (W * 0.22), -1, 1), lookY: -1 });
+        hero.set({ lookX: clamp((skyToPin(p).x - tx) / (W * 0.22), -1, 1), lookY: -1 });
       }
       requestAnimationFrame(follow);
     })();
@@ -576,6 +579,66 @@ function replay() {
   if (music && !muted && music.paused) music.play().catch(() => {});
   scene = -1;
   goTo(1);
+}
+
+
+/* ===== Chiều sâu: lớp 3D + máy quay =====
+   Lớp hệ số f đặt ở độ sâu z = P(1/f − 1) rồi phóng to 1/f → khi máy đứng yên trông y như bản phẳng,
+   máy dịch đi thì lớp xa trôi ít, lớp gần trôi nhiều (thị sai thật). Chỉ dùng transform. */
+const DEPTH_BG = [['clouds', 0.09], ['sky2', 0.12], ['far', 0.2], ['mid', 0.46], ['near', 0.74], ['fore', 1]];
+const F_SKY2 = 0.12, F_PIN = 0.62;
+let depthLayers = [], P = 0;
+const cam = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
+function buildDepth() {
+  const root = $('#bg-box svg'), NS = 'http://www.w3.org/2000/svg';
+  root.setAttribute('overflow', 'visible');
+  for (const [id, f] of DEPTH_BG) {                 // tách từng nhóm của nền sang một tấm riêng (chuyển node, setCam vẫn chạy)
+    const el = document.createElement('div'), sv = document.createElementNS(NS, 'svg');
+    el.className = 'ly'; el.dataset.f = f; el.setAttribute('aria-hidden', 'true');
+    sv.setAttribute('viewBox', '0 0 1600 900'); sv.setAttribute('preserveAspectRatio', 'xMidYMid slice'); sv.setAttribute('overflow', 'visible');
+    sv.appendChild(root.querySelector('#bg-' + id));
+    el.appendChild(sv); els.world.appendChild(el);
+  }
+  // xếp theo thứ tự xa → gần (Safari vẫn tự sắp theo độ sâu, đây là thứ tự dự phòng)
+  depthLayers = [...els.world.children].map((el) => ({ el, f: +el.dataset.f })).sort((a, b) => a.f - b.f);
+  depthLayers.forEach((L) => els.world.appendChild(L.el));
+  layoutDepth();
+  camStart();
+}
+function layoutDepth() {
+  P = els.stage.clientWidth * 1.15;
+  els.view.style.perspective = `${P.toFixed(1)}px`;
+  for (const L of depthLayers) L.el.style.transform = `translate3d(0, 0, ${(-P * (1 / L.f - 1)).toFixed(1)}px) scale(${(1 / L.f).toFixed(4)})`;
+}
+/* đổi toạ độ giữa các lớp qua màn hình (bỏ qua góc nghiêng ≤ 2° của máy). dx, dy tính từ tâm lớp */
+function toScreen(f, dx, dy) { const k = P / (P * (1 / f) - cam.z); return { x: (dx / f - cam.x) * k, y: (dy / f - cam.y) * k }; }
+function fromScreen(f, sx, sy) { const k = P / (P * (1 / f) - cam.z); return { x: (sx / k + cam.x) * f, y: (sy / k + cam.y) * f }; }
+/* điểm trên lớp trời có xe (khung 1600×900) ↔ điểm trong lớp Pin (px, gốc trên-trái sân khấu) */
+function skyToPin(p) {
+  const W = els.stage.clientWidth, H = els.stage.clientHeight;
+  const s = toScreen(F_SKY2, (p.x / 1600 - 0.5) * W, (p.y / 900 - 0.5) * H), q = fromScreen(F_PIN, s.x, s.y);
+  return { x: q.x + W / 2, y: q.y + H / 2 };
+}
+function pinToSky(x, y) {
+  const W = els.stage.clientWidth, H = els.stage.clientHeight;
+  const s = toScreen(F_PIN, x - W / 2, y - H / 2), q = fromScreen(F_SKY2, s.x, s.y);
+  return { x: (q.x / W + 0.5) * 1600, y: (q.y / H + 0.5) * 900 };
+}
+/* máy quay: trôi rất chậm (chu kỳ ~18 giây), nghiêng tối đa khoảng 1° */
+function camStart() {
+  let last = performance.now(), t = 0;
+  (function f(now) {
+    requestAnimationFrame(f);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    const W = els.stage.clientWidth, H = els.stage.clientHeight, k = Math.min(1, dt * 2.2);
+    const ax = 0.45 * Math.sin(t * 0.35), ay = 0.3 * Math.sin(t * 0.27 + 1);
+    cam.x += (ax * W * 0.07 - cam.x) * k;
+    cam.y += (ay * H * 0.04 - cam.y) * k;
+    cam.ry += (-ax * 2.2 - cam.ry) * k;
+    cam.rx += (ay * 1.2 - cam.rx) * k;
+    els.world.style.transform = `translate3d(${(-cam.x).toFixed(2)}px, ${(-cam.y).toFixed(2)}px, ${cam.z.toFixed(2)}px) rotateX(${cam.rx.toFixed(3)}deg) rotateY(${cam.ry.toFixed(3)}deg)`;
+    if (pointTarget) placePointer(pointTarget);      // tay chỉ (phẳng) bám theo món đồ khi máy trôi
+  })(last);
 }
 
 

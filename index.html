@@ -11,30 +11,37 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
   <!-- ?v=…: đổi số mỗi lần sửa để điện thoại không dùng bản cũ trong cache -->
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body data-scene="loading">
 
   <!-- #app: toàn bộ khung hình. Màn dọc thì xoay sẵn 90° để người xem chỉ cần cầm ngang máy (kể cả khi khoá xoay) -->
   <div id="app">
 
-  <!-- Nền vector (backdrop.js): cùng khung 16:9 với sân khấu, vẽ tràn ra ngoài để phủ viền -->
-  <div id="bg" aria-hidden="true"><div class="bg-box" id="bg-box"></div></div>
-  <div id="dim" aria-hidden="true"></div>
+  <!-- Chiều sâu: các lớp nằm trong không gian 3D thật (#view có perspective, #world là máy quay).
+       Mỗi lớp .ly có hệ số data-f (1 = sát người xem, nhỏ = xa); main.js đẩy lớp ra sau rồi phóng to bù lại,
+       nên khi máy đứng yên hình khớp đúng bản phẳng. Nền vector (backdrop.js) được tách thành nhiều lớp. -->
+  <div id="view">
+    <div id="world">
+      <div class="ly" id="bg-box" data-f=".06" aria-hidden="true"></div>
+      <div class="ly wide" id="dim" data-f=".58" aria-hidden="true"></div>
+      <div class="ly" id="ly-pin" data-f=".62">
+        <!-- Pin (pin.js). Vùng chạm #hit đặt ở trước ngực: phong bì / hộp quà trên tay -->
+        <div id="hero" class="hero" aria-hidden="true">
+          <div id="pin" class="pin"></div>
+          <div id="hit" class="hit" role="button" aria-label="Chạm vào món đồ trên tay"></div>
+          <div class="sparkles" aria-hidden="true"></div>
+        </div>
+
+        <!-- Phong bì đang rơi (khi đáp xuống thì Pin cầm bản giống hệt) -->
+        <div id="envelope" class="envelope" aria-hidden="true"><svg id="env-svg" viewBox="-35 175 70 50" overflow="visible"></svg></div>
+      </div>
+      <div class="ly wide" id="veil" data-f="1.05" aria-hidden="true"></div>
+    </div>
+  </div>
   <canvas id="snow" aria-hidden="true"></canvas>
-  <div id="veil" aria-hidden="true"></div>
 
   <main id="stage">
-
-    <!-- Pin (pin.js). Vùng chạm #hit đặt ở trước ngực: phong bì / hộp quà trên tay -->
-    <div id="hero" class="hero" aria-hidden="true">
-      <div id="pin" class="pin"></div>
-      <div id="hit" class="hit" role="button" aria-label="Chạm vào món đồ trên tay"></div>
-      <div class="sparkles" aria-hidden="true"></div>
-    </div>
-
-    <!-- Phong bì đang rơi (khi đáp xuống thì Pin cầm bản giống hệt) -->
-    <div id="envelope" class="envelope" aria-hidden="true"><svg id="env-svg" viewBox="-35 175 70 50" overflow="visible"></svg></div>
 
     <!-- Cảnh 0 -->
     <section id="gate" class="gate">
@@ -128,8 +135,8 @@
     <p>Xoay ngang điện thoại để xem nhé</p>
   </div>
 
-  <script src="backdrop.js?v=19" defer></script>
-  <script src="pin.js?v=19" defer></script>
-  <script src="main.js?v=19" defer></script>
+  <script src="backdrop.js?v=20" defer></script>
+  <script src="pin.js?v=20" defer></script>
+  <script src="main.js?v=20" defer></script>
 </body>
 </html>
