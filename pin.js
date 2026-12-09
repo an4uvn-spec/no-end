@@ -7,7 +7,6 @@ function pinFur(x0, x1, y0, dip, w, r, step, fill = '#fff4e8') {
   for (let x = x0; x <= x1 + 0.1; x += step) s += `<circle cx="${x.toFixed(1)}" cy="${(y0 + dip * (1 - (x / w) ** 2)).toFixed(1)}" r="${r}" fill="${fill}"/>`;
   return s;
 }
-const PIN_SPARK = 'M0 -11 Q1.6 -1.6 11 0 Q1.6 1.6 0 11 Q-1.6 1.6 -11 0 Q-1.6 -1.6 0 -11Z';
 const PIN_COAT = 'M-58 132 Q-82 140 -86 196 Q-90 238 -86 258 Q0 278 86 258 Q90 238 86 196 Q82 140 58 132 Q0 150 -58 132Z';
 const pinArm = (sleeve, cuff) => `
   <path d="M-13 -10 Q-23 18 -17 40 H17 Q23 18 13 -10 Q0 -18 -13 -10Z" fill="${sleeve}"/>
@@ -88,7 +87,6 @@ const PIN_SVG = `
         <path id="p-browL" d="M-28 89 Q-20 85 -12 89" stroke="#2f4f7a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
         <path id="p-browR" d="M12 89 Q20 85 28 89" stroke="#2f4f7a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
         <g id="p-beakF">
-          <ellipse class="b-in" cx="0" cy="119" rx="6.5" ry="3.5" fill="#5b2a20"/>
           <path class="b-lo" d="M-8 117 Q0 129 8 117 Q0 121 -8 117Z" fill="#f59a1b"/>
           <path d="M-11.5 116 Q0 105 11.5 116 Q0 121 -11.5 116Z" fill="#ffb02e"/>
         </g>
@@ -136,21 +134,20 @@ const PIN_SVG = `
         <path d="M-3 173 Q-10 186 -14 190 M3 173 Q10 186 14 190" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>
         <circle cx="0" cy="171" r="5.5" fill="#ffe27a" stroke="#c99400" stroke-width="2"/>
       </g>
-      <g id="p-sparks" fill="#fff" stroke="#ffb800" stroke-width="2">
-        <path d="${PIN_SPARK}"/><path d="${PIN_SPARK}"/><path d="${PIN_SPARK}"/><path d="${PIN_SPARK}"/><path d="${PIN_SPARK}"/>
-      </g>
     </g>
     <g id="p-armL">${pinArm('#e8443f', '#fff4e8')}</g>
     <g id="p-armR">${pinArm('#cf3933', '#f4e6d2')}</g>
   </g>
 </svg>`;
 
+// Pin không há mỏ (beak luôn 0): lòng mỏ mở bằng cách kéo giãn từ chiều cao 0 khiến Safari iPhone vẽ vệt sọc
+// xuyên màn hình khi nằm trong khung 3D. Chủ project chọn bỏ hẳn (2026-12-10).
 const PIN_EXPR = {
-  smile:   { eyes: 'open',  beak: 0,   blush: 0.45, brow: 0 },
-  happy:   { eyes: 'happy', beak: 1,   blush: 0.7,  brow: -1 },
-  wow:     { eyes: 'wide',  beak: 0.7, blush: 0.45, brow: -4 },
-  touched: { eyes: 'soft',  beak: 0,   blush: 0.95, brow: 1.5 },
-  curious: { eyes: 'open',  beak: 0.5, blush: 0.4,  brow: -2 },
+  smile:   { eyes: 'open',  beak: 0, blush: 0.45, brow: 0 },
+  happy:   { eyes: 'happy', beak: 0, blush: 0.7,  brow: -1 },
+  wow:     { eyes: 'wide',  beak: 0, blush: 0.45, brow: -4 },
+  touched: { eyes: 'soft',  beak: 0, blush: 0.95, brow: 1.5 },
+  curious: { eyes: 'open',  beak: 0, blush: 0.4,  brow: -2 },
 };
 
 function createPin(host) {
@@ -159,13 +156,12 @@ function createPin(host) {
   const q = (id) => svg.querySelector('#p-' + id);
   const el = {};
   ['root', 'shadow', 'sack', 'sackIn', 'footL', 'footR', 'backArm', 'body', 'front', 'head', 'mask', 'face', 'beakF', 'beakS', 'hatTip',
-   'bang', 'prop', 'gift', 'glow', 'shine', 'sparks', 'lid', 'armL', 'armR', 'browL', 'browR', 'blushL', 'blushR'].forEach((k) => (el[k] = q(k)));
+   'bang', 'prop', 'gift', 'glow', 'shine', 'lid', 'armL', 'armR', 'browL', 'browR', 'blushL', 'blushR'].forEach((k) => (el[k] = q(k)));
   el.eyes = [q('eyeL'), q('eyeR')];
   el.toes = [el.footL.querySelector('.toe'), el.footR.querySelector('.toe')];
-  el.spark = [...el.sparks.children];
   const parts = (sel) => el.eyes.map((e) => e.querySelector(sel));
   const eOpen = parts('.e-open'), eHl = parts('.e-hl'), eHappy = parts('.e-happy'), eSoft = parts('.e-soft');
-  const bIn = el.beakF.querySelector('.b-in'), bLoF = el.beakF.querySelector('.b-lo'), bLoS = el.beakS.querySelector('.b-lo');
+  const bLoF = el.beakF.querySelector('.b-lo'), bLoS = el.beakS.querySelector('.b-lo');
 
   // Thông số tư thế (giá trị hiện tại trượt mượt về đích).
   // sack: 0 = vác trên vai, 1 = đặt dưới đất bên trái. gift: 0 = trong túi, 1 = ôm trước ngực. giftUp: giơ quà lên cao.
@@ -316,7 +312,6 @@ function createPin(host) {
     const sideK = sm(0.35, 0.7, f);
     el.beakF.setAttribute('transform', `translate(${f1(46 * f)} 0)`);
     el.beakF.setAttribute('opacity', (1 - sideK).toFixed(2));
-    bIn.setAttribute('transform', `translate(0 119) scale(1 ${(v.beak * 1.3).toFixed(3)}) translate(0 -119)`);
     bLoF.setAttribute('transform', `translate(0 ${f1(v.beak * 6)})`);
     el.beakS.setAttribute('opacity', sideK.toFixed(2));
     el.beakS.setAttribute('transform', `translate(${f1(50 + v.lookX * 3)} ${f1(113 + v.lookY * 4)})`);
@@ -325,7 +320,8 @@ function createPin(host) {
     el.bang.setAttribute('transform', `translate(-54 36) scale(${(0.6 + 0.4 * v.bang).toFixed(3)}) translate(54 -36)`);
 
     // Chóp mũ Noel: lò xo, rủ về sau khi đi, lật sang trái khi quay nghiêng
-    const flip = 1 - 2 * sm(0.35, 0.75, f);
+    // không cho chóp mũ dẹt hẳn khi lật (scale gần 0 → Safari iPhone vẽ vệt sọc): nhảy qua đoạn |flip| < 0,2
+    const flip0 = 1 - 2 * sm(0.35, 0.75, f), flip = Math.abs(flip0) < 0.2 ? (flip0 < 0 ? -0.2 : 0.2) : flip0;
     const hx = tilt * 1.2 + v.facing * 4;
     const hAcc = (hx - lastHX) / dt; lastHX = hx;
     const hatTgt = -Math.abs(vx) * 0.025 - tilt * 0.5 * flip - jy * 0.15;
@@ -362,17 +358,12 @@ function createPin(host) {
     el.prop.setAttribute('transform', `translate(0 ${f1((1 - v.prop) * -12)}) translate(0 200) rotate(${f1(wa)}) scale(${ws.toFixed(3)}) translate(0 -200)`);
     const g = v.gift;
     el.gift.setAttribute('opacity', Math.min(1, Math.max(0, g) * 2.5).toFixed(2));
-    // Hộp quà lấp lánh: quầng sáng thở, vệt sáng lướt qua, sao nhấp nháy quanh hộp
+    // Hộp quà lấp lánh: quầng sáng thở, vệt sáng lướt qua (bỏ sao nhấp nháy: scale về 0 gây vệt sọc trên iPhone)
     const shown = sm(0.6, 1, g);
     el.glow.setAttribute('opacity', (shown * (0.55 + 0.35 * Math.sin(t * 3.2))).toFixed(2));
     el.glow.setAttribute('transform', `translate(0 198) scale(${(0.92 + 0.1 * Math.sin(t * 3.2)).toFixed(3)}) translate(0 -198)`);
     const sp = (t % 2.4) / 0.7;
     el.shine.setAttribute('transform', `translate(${f1(sp < 1 ? -50 + sp * 150 : 140)} 0) skewX(-20)`);
-    const SP = [[-50, 170, 0], [48, 156, 1.3], [54, 224, 2.6], [-46, 236, 3.7], [10, 140, 5]];
-    el.spark.forEach((n, i) => {
-      const [sx0, sy0, ph] = SP[i], w = Math.max(0, Math.sin(t * 3 + ph));
-      n.setAttribute('transform', `translate(${sx0} ${sy0}) rotate(${f1(t * 40 + ph * 30)}) scale(${(shown * w * w * 1.6).toFixed(3)})`);
-    });
     // Vị trí quà: bám theo găng trái khi rút ra khỏi túi, rồi trượt về giữa ngực khi hai tay ôm
     const gk = Math.min(1, Math.max(0, v.giftK));
     const gx = lerp(tipX, 0, gk), gy = lerp(tipY - 24, 200, gk) - v.giftUp * 18 - (giftBob ? 5 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 1.6)) : 0);
