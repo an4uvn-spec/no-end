@@ -417,6 +417,7 @@ async function enter2() {
   hero.expr('touched').set({ tilt: -5, crouch: 0.3 }); await sleep(500);
   hero.set({ tilt: 4, crouch: 0 }); await sleep(500);
   hero.set({ tilt: 0 }).expr('smile');
+  camPush(0.16);                                         // máy nhích lại gần Pin đang ôm thư
   hero.wiggle(true);                                     // phong bì rung nhẹ định kỳ
   els.hit.classList.add('on');
   later(() => { if (scene === 2) pointAt(els.hit); }, 3000);   // chưa chạm thì hiện tay chỉ
@@ -440,6 +441,7 @@ async function enter3() {
   hidePointer();
   els.hit.classList.remove('on');
   hero.wiggle(false).expr('wow').set({ lookY: 0.4 });
+  camPush(0);                                            // lùi máy ra để bảng thư không che Pin
   await sleep(450);
   const dir = pickSide(els.letter);
   els.dim.classList.add('on');
@@ -534,6 +536,7 @@ async function enter4() {
   hero.set({ giftK: 1, armL: -22, armR: -22, lean: 0, crouch: 0, tilt: 0, lookX: 0, lookY: 0.4 }); await sleep(800);
   hero.set({ giftUp: 1, armL: 2, armR: 2, lookY: 0.1 }).expr('happy').jump(14); await sleep(1300);
   hero.set({ giftUp: 0, armL: -22, armR: -22, lookY: 0.2 }).expr('smile').giftReady(true);   // quà nhún nhẹ, lấp lánh
+  camPush(0.3);                                          // đẩy máy vào Pin đang khoe quà
   els.hit.classList.add('on');
   later(() => { if (scene === 4 && !busy) pointAt(els.hit); }, 2000);   // chưa chạm thì hiện tay chỉ
 }
@@ -547,6 +550,7 @@ function onGiftTap() {
   hidePointer();
   els.hit.classList.remove('on');
   hero.giftReady(false).set({ giftOpen: 1 }).expr('wow');
+  camPush(0);                                            // lùi máy ra để thấy xe tuần lộc bay chúc mừng
   els.hero.classList.remove('burst'); void els.hero.offsetWidth; els.hero.classList.add('burst');
   window.location.href = CONTENT.finalLink;
   celebrate();
@@ -566,6 +570,7 @@ function replay() {
   clearTimers();
   token++;
   bg.stopSleigh(); dropPt = null;
+  camPush(0);
   busy = false;
   els.dim.classList.remove('on');
   hidePointer();
@@ -636,16 +641,22 @@ function pinToSky(x, y) {
   const s = toScreen(F_PIN, x - W / 2, y - H / 2), q = fromScreen(F_SKY2, s.x, s.y);
   return { x: (q.x / W + 0.5) * 1600, y: (q.y / H + 0.5) * 900 };
 }
-/* máy quay: trôi rất chậm (chu kỳ ~18 giây), nghiêng tối đa khoảng 1° */
+/* đẩy máy vào gần Pin (z: tỉ lệ của P, vd 0.3) hoặc lùi ra (0); máy trượt tới trong ~2 giây */
+let push = 0, pushT = 0, pushZ = 0;
+function camPush(z) { pushT = z ? 1 : 0; if (z) pushZ = z; }
+/* máy quay: trôi rất chậm (chu kỳ ~18 giây), nghiêng tối đa khoảng 1°; khi đẩy vào thì dịch về phía món đồ trên tay Pin */
 function camStart() {
   let last = performance.now(), t = 0;
   (function f(now) {
     requestAnimationFrame(f);
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
     const W = els.stage.clientWidth, H = els.stage.clientHeight, k = Math.min(1, dt * 2.2);
-    const ax = 0.45 * Math.sin(t * 0.35), ay = 0.3 * Math.sin(t * 0.27 + 1);
-    cam.x += (ax * W * 0.07 - cam.x) * k;
-    cam.y += (ay * H * 0.04 - cam.y) * k;
+    push += (pushT - push) * Math.min(1, dt * 1.2);
+    const pp = push * push * (3 - 2 * push), hp = handPoint();
+    const ax = 0.45 * Math.sin(t * 0.35) * (1 - 0.6 * pp), ay = 0.3 * Math.sin(t * 0.27 + 1) * (1 - 0.6 * pp);
+    cam.x += (ax * W * 0.07 + pp * ((hp.x - W / 2) / F_PIN) * 0.5 - cam.x) * k;
+    cam.y += (ay * H * 0.04 + pp * ((hp.y - H / 2) / F_PIN) * 0.4 - cam.y) * k;
+    cam.z += (pp * pushZ * P - cam.z) * k;
     cam.ry += (-ax * 2.2 - cam.ry) * k;
     cam.rx += (ay * 1.2 - cam.rx) * k;
     els.world.style.transform = `translate3d(${(-cam.x).toFixed(2)}px, ${(-cam.y).toFixed(2)}px, ${cam.z.toFixed(2)}px) rotateX(${cam.rx.toFixed(3)}deg) rotateY(${cam.ry.toFixed(3)}deg)`;
