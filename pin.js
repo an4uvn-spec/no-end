@@ -21,7 +21,7 @@ const pinLeg = (x, pant) => `
   <g class="toe"><ellipse cx="${x}" cy="294" rx="13.5" ry="6.5" fill="#2b2a30"/><ellipse cx="${x - 3}" cy="291.5" rx="5" ry="1.8" fill="#55535d"/></g>`;
 
 const PIN_SVG = `
-<svg class="hero-svg" viewBox="-110 -4 220 316" overflow="visible">
+<svg class="hero-svg" viewBox="-170 -64 340 376" overflow="visible">
   <defs>
     <clipPath id="p-coatClip"><path d="${PIN_COAT}"/></clipPath>
     <clipPath id="p-giftClip"><rect x="-28" y="184" width="56" height="44"/><rect x="-32" y="172" width="64" height="16"/></clipPath>
@@ -222,7 +222,7 @@ function createPin(host) {
     // Đi lạch bạch: bàn chân bước trước–sau, người lắc nhẹ, nhún
     // Nhịp bước khớp tốc độ thật (không trượt chân): mỗi chu kỳ bước tiến ~56 đơn vị SVG.
     // Đi chậm lại → bước ngắn và thưa dần; dừng → hai chân đặt xuống ngay, không bước tại chỗ.
-    const pxU = (host.clientHeight || 316) / 316, driven = t - vxT < 0.3;
+    const pxU = (host.clientHeight || 376) / 376, driven = t - vxT < 0.3;
     let rate = 0, ampT = 0;
     if (walking && driven) { rate = Math.min(2.8, Math.abs(vx) / pxU / 56); ampT = Math.min(1, rate / 1.1); }
     else if (walking) { rate = 1.9; ampT = 1; }

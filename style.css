@@ -204,7 +204,10 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   will-change: transform;
   transform: translateX(-200%);
 }
-.pin, .pin svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* khung SVG của Pin rộng hơn khung #hero (viewBox −170…170 × −64…312 thay cho −110…110 × −4…312) để túi, tay vẫy, nhảy
+   nằm trọn trong khung: trên iPhone, trong khung 3D có bóng, Safari cắt phần hình tràn ra ngoài SVG */
+.pin { position: absolute; left: -27.2727%; top: -18.9873%; width: 154.5455%; height: 118.9873%; }
+.pin svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .hero.fade { opacity: 0; }
 .hero.fade.in { opacity: 1; transition: opacity 1.2s ease; }
 /* vùng chạm trước ngực (phong bì / hộp quà), rộng hơn hình để dễ chạm */

@@ -417,7 +417,7 @@ async function enter2() {
   hero.expr('touched').set({ tilt: -5, crouch: 0.3 }); await sleep(500);
   hero.set({ tilt: 4, crouch: 0 }); await sleep(500);
   hero.set({ tilt: 0 }).expr('smile');
-  camPush(0.16);                                         // máy nhích lại gần Pin đang ôm thư
+  camPush(0.09);                                         // máy nhích lại gần Pin đang ôm thư
   hero.wiggle(true);                                     // phong bì rung nhẹ định kỳ
   els.hit.classList.add('on');
   later(() => { if (scene === 2) pointAt(els.hit); }, 3000);   // chưa chạm thì hiện tay chỉ
@@ -536,7 +536,7 @@ async function enter4() {
   hero.set({ giftK: 1, armL: -22, armR: -22, lean: 0, crouch: 0, tilt: 0, lookX: 0, lookY: 0.4 }); await sleep(800);
   hero.set({ giftUp: 1, armL: 2, armR: 2, lookY: 0.1 }).expr('happy').jump(14); await sleep(1300);
   hero.set({ giftUp: 0, armL: -22, armR: -22, lookY: 0.2 }).expr('smile').giftReady(true);   // quà nhún nhẹ, lấp lánh
-  camPush(0.3);                                          // đẩy máy vào Pin đang khoe quà
+  camPush(0.17);                                         // đẩy máy vào Pin đang khoe quà
   els.hit.classList.add('on');
   later(() => { if (scene === 4 && !busy) pointAt(els.hit); }, 2000);   // chưa chạm thì hiện tay chỉ
 }
@@ -591,7 +591,7 @@ function replay() {
    Lớp hệ số f đặt ở độ sâu z = P(1/f − 1) rồi phóng to 1/f → khi máy đứng yên trông y như bản phẳng,
    máy dịch đi thì lớp xa trôi ít, lớp gần trôi nhiều (thị sai thật). Chỉ dùng transform. */
 const DEPTH_BG = [['clouds', 0.09], ['sky2', 0.12], ['far', 0.2], ['mid', 0.46, 1], ['near', 0.74, 1], ['fore', 1, 1]];   // [nhóm, hệ số f, có bóng]
-const F_SKY2 = 0.12, F_PIN = 0.62;
+const F_SKY2 = 0.12, F_PIN = 1.1;          // Pin đứng trước mọi lớp nền (như bản phẳng), chỉ tuyết gần ở trước Pin
 let depthLayers = [], P = 0;
 const cam = { x: 0, y: 0, z: 0, rx: 0, ry: 0 };
 function buildDepth() {
