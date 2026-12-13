@@ -32,6 +32,7 @@ const CONTENT = {
   // sau khi mở quà: Pin nhắn người xem (\n = xuống dòng, [chữ] tô đỏ)
   waitNote: 'Psst… có người đang chờ\ncâu trả lời của [{name}] đó nha',
   waitIcon: '🥺',
+  waitHint: 'Thử tìm quanh 🪴 xem...',        // chạm bong bóng thoại → Pin nói tiếp câu này
   finalLink: '#',   // chạm hộp quà → mở thẳng link này
 };
 
@@ -180,16 +181,7 @@ function fillTexts() {
   els.letterSign.textContent = fill(CONTENT.signature);
   els.btnSurprise.querySelector('.tag-text').textContent = CONTENT.ctaSurprise;
   els.btnReplay.textContent = CONTENT.replayBtn;
-  const say = $('#pin-say-text');
-  fill(CONTENT.waitNote).split('\n').forEach((ln, i) => {
-    if (i) say.appendChild(document.createElement('br'));
-    ln.split(/(\[[^\]]*\])/).forEach((part) => {
-      if (!part) return;
-      if (/^\[.*\]$/.test(part)) { const b = document.createElement('b'); b.textContent = part.slice(1, -1); say.appendChild(b); }
-      else say.appendChild(document.createTextNode(part));
-    });
-  });
-  if (CONTENT.waitIcon) { const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = CONTENT.waitIcon; say.appendChild(ic); }
+  setSay(CONTENT.waitNote, CONTENT.waitIcon);
 
   // thư tay: mỗi dòng một lớp ảnh phủ kín khung (cùng toạ độ với ảnh gốc), hiện bằng cách "viết dần" từ trái sang
   els.letterBody.innerHTML = '';
@@ -247,6 +239,7 @@ function bindEvents() {
   });
   els.btnSurprise.addEventListener('click', (e) => { e.stopPropagation(); if (scene === 3) goTo(4); });
   els.btnReplay.addEventListener('click', (e) => { e.stopPropagation(); replay(); });
+  els.say.addEventListener('click', onSayTap);
   els.audio.addEventListener('click', toggleMute);
 
   document.addEventListener('visibilitychange', () => {
@@ -620,11 +613,43 @@ async function celebrate() {
   pinSays();
 }
 
-/* Pin nghiêng đầu nhìn người xem, bong bóng thoại hiện cạnh đầu */
+/* Chữ trong bong bóng thoại: \n = xuống dòng, [chữ] tô màu mint (dựng bằng DOM, không innerHTML) */
+function setSay(text, icon) {
+  const say = $('#pin-say-text');
+  say.textContent = '';
+  fill(text).split('\n').forEach((ln, i) => {
+    if (i) say.appendChild(document.createElement('br'));
+    ln.split(/(\[[^\]]*\])/).forEach((part) => {
+      if (!part) return;
+      if (/^\[.*\]$/.test(part)) { const b = document.createElement('b'); b.textContent = part.slice(1, -1); say.appendChild(b); }
+      else say.appendChild(document.createTextNode(part));
+    });
+  });
+  if (icon) { const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = icon; say.appendChild(ic); }
+}
+/* bong bóng phồng ra lại (đổi lời thoại) */
+function popSay() { show(els.say, false); void els.say.offsetWidth; placeSay(); show(els.say); }
+
+/* Pin nghiêng đầu nhìn người xem, bong bóng mây hiện cạnh đầu; đọc xong thì bong bóng rung mời chạm,
+   chưa chạm sau ~3 giây thì hiện tay chỉ. Chạm → Pin nói tiếp CONTENT.waitHint. */
 function pinSays() {
   hero.set({ tilt: 7, lookX: 0.25, lookY: 0.15, armR: -30 }).expr('smile');
-  placeSay();
-  show(els.say);
+  setSay(CONTENT.waitNote, CONTENT.waitIcon);
+  els.say.classList.remove('tap');
+  popSay();
+  later(() => {
+    els.say.classList.add('tap');
+    later(() => { if (els.say.classList.contains('tap')) pointAt(els.say); }, 3000);
+  }, 2200);
+}
+function onSayTap(e) {
+  e.stopPropagation();
+  if (!els.say.classList.contains('tap')) return;
+  els.say.classList.remove('tap');
+  hidePointer();
+  setSay(CONTENT.waitHint);
+  popSay();
+  hero.set({ tilt: -6, lookX: -0.5, lookY: 0.3 }).jump(10);     // Pin nghiêng đầu ra hiệu "tìm thử đi"
 }
 /* đặt bong bóng phía trên bên phải đầu Pin, đuôi chĩa xuống mũ (toạ độ trong #stage) */
 function placeSay() {
@@ -666,6 +691,7 @@ function replay() {
   els.dim.classList.remove('on');
   hidePointer();
   [els.btnSurprise, els.letter, els.btnReplay, els.say].forEach((e) => show(e, false));
+  els.say.classList.remove('tap');
   rememberGift(false);
   els.letter.removeAttribute('style');
   els.hit.classList.remove('on');
