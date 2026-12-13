@@ -12,15 +12,17 @@ const CONTENT = {
   ctaSurprise: 'Hmm...có quên gì ko nhỉ?',
 
   letterTitle: 'Merry [Christmas]',
-  letterTo: 'Gửi {name},',
-  lines: [
-    'Giữa mùa đông lấp lánh ánh đèn,',
-    'chúc {name} một mùa Giáng Sinh thật ấm áp,',
-    'tràn ngập niềm vui và tiếng cười.',
-    '',
-    'Mong năm mới mang đến cho {name}',
-    'thật nhiều điều tuyệt vời nhé! 🎄✨',
+  // Lời chúc = thư tay của chủ project: mỗi dòng một ảnh mực (tách từ ảnh chụp, nền trong suốt), hiện lần lượt.
+  // Luôn dùng thư tay, kể cả khi ?to= tên khác (chữ "MM" nằm sẵn trong nét viết).
+  letterHand: [
+    'assets/letter/dong-1.webp',
+    'assets/letter/dong-2.webp',
+    'assets/letter/dong-3.webp',
+    'assets/letter/dong-4.webp',
+    'assets/letter/dong-5.webp',
   ],
+  // chép lại nội dung thư tay cho trình đọc màn hình (không hiện ra)
+  letterText: 'Noel dzui dzẻ nha MM! Cảm ơn em đã luôn kiên nhẫn và "nhẹ nhàng" với chị theo một cách rất riêng :)). Mong cuộc sống cũng sẽ dịu dàng với em thật nhiều nhe.',
   signature: '— Với yêu thương 💝',
 
   replayBtn: 'Xem lại từ đầu',
@@ -101,7 +103,7 @@ function init() {
     veil: $('#veil'), dim: $('#dim'), loading: $('#loading'), loadingFill: $('#loading-fill'),
     hero: $('#hero'), hit: $('#hit'), envelope: $('#envelope'), envSvg: $('#env-svg'),
     sparkles: $('#hero .sparkles'), pointer: $('#pointer'),
-    letter: $('#letter'), letterBody: $('#letter-body'), letterTo: $('#letter-to'),
+    letter: $('#letter'), letterBody: $('#letter-body'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
     btnStart: $('#btn-start'), btnReplay: $('#btn-replay'),
     audio: $('#audio-toggle'), stage: $('#stage'), app: $('#app'), view: $('#view'), world: $('#world'),
@@ -140,6 +142,7 @@ function preload() {
     document.fonts ? document.fonts.load('800 20px "Baloo 2"') : Promise.resolve(),
     document.fonts ? document.fonts.ready : Promise.resolve(),
     new Promise((r) => setTimeout(r, 700)),
+    ...[...els.letterBody.querySelectorAll('img')].map((img) => (img.decode ? img.decode() : Promise.resolve())),   // ảnh thư tay
   ];
   const tick = () => { done++; els.loadingFill.style.transform = `scaleX(${Math.max(0.05, done / jobs.length)})`; };
   const all = Promise.all(jobs.map((p) => p.catch(() => {}).then(tick)));
@@ -160,16 +163,19 @@ function fillTexts() {
   $('#gate-title').setAttribute('aria-label', `${t1} ${t2}`.trim());
   els.btnStart.textContent = CONTENT.startBtn;
   setRich($('#letter-title'), CONTENT.letterTitle);
-  els.letterTo.textContent = fill(CONTENT.letterTo);
   els.letterSign.textContent = fill(CONTENT.signature);
   els.btnSurprise.querySelector('.tag-text').textContent = CONTENT.ctaSurprise;
   els.btnReplay.textContent = CONTENT.replayBtn;
 
+  // thư tay: mỗi dòng một lớp ảnh phủ kín khung (cùng toạ độ với ảnh gốc), hiện bằng cách "viết dần" từ trái sang
   els.letterBody.innerHTML = '';
-  CONTENT.lines.forEach((t) => {
+  els.letterBody.setAttribute('aria-label', CONTENT.letterText);
+  CONTENT.letterHand.forEach((src) => {
     const d = document.createElement('div');
-    d.className = 'line' + (t ? '' : ' blank');
-    d.textContent = fill(t);
+    d.className = 'hw-line';
+    const img = new Image();
+    img.src = src; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+    d.appendChild(img);
     els.letterBody.appendChild(d);
   });
 }
@@ -448,18 +454,19 @@ async function enter3() {
   zoomFrom(els.letter, els.hit, 1300);
   hero.hold(false).set({ armL: -18, armR: -10, tilt: 5 * dir, lookX: 0.8 * dir, lookY: -0.2 }).expr('smile');
 
-  const step = 1100;
   await sleep(1200);
-  els.letterTo.classList.add('on');
-  const lines = [...els.letterBody.children];
+  const lines = [...els.letterBody.children];                                  // mỗi dòng thư tay "viết dần" ~1,3 giây
   for (let i = 0; i < lines.length; i++) {
-    await sleep(step / 2);
+    await sleep(400);
     hero.set({ lookX: 0.3 * dir, lookY: -0.3 + i * 0.12, tilt: 4 * dir });      // mắt về đầu dòng
-    await sleep(step / 2);
+    await sleep(200);
     lines[i].classList.add('on');
-    hero.set({ lookX: 1 * dir, tilt: 6 * dir });                                // đọc sang cuối dòng
+    hero.set({ lookX: 0.65 * dir, tilt: 5 * dir });                             // đọc theo nét chữ
+    await sleep(650);
+    hero.set({ lookX: 1 * dir, tilt: 6 * dir });                                // tới cuối dòng
+    await sleep(250);
   }
-  await sleep(step);
+  await sleep(900);
   els.letterSign.classList.add('on');
   await sleep(600);
   hero.set({ armR: -50, armL: -8, tilt: -7, lookX: 0, lookY: 0.2 }).expr('touched');   // tay đặt lên ngực, xúc động
@@ -579,7 +586,7 @@ function replay() {
   els.hit.classList.remove('on');
   els.hero.classList.remove('burst', 'fade', 'in');
   els.envelope.removeAttribute('style');
-  [els.letterTo, els.letterSign, ...els.letterBody.children].forEach((e) => e.classList.remove('on'));
+  [els.letterSign, ...els.letterBody.children].forEach((e) => e.classList.remove('on'));
   resetHero();
   if (music && !muted && music.paused) music.play().catch(() => {});
   scene = -1;
