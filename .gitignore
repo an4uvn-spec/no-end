@@ -1,3 +1,6 @@
 .DS_Store
 sample clip/
 lab/
+CLAUDE.md
+serve.py
+.claude/
