@@ -369,24 +369,13 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   transition: opacity 1.1s ease, transform 1.1s var(--ease-soft);
 }
 .letter-body .line.on { opacity: 1; transform: none; }
-.letter-sign { opacity: 0; transition: opacity .3s ease; }
-.letter-sign.on { opacity: 1; }
-/* "viết dần" cho chữ ký và nút CTA, cùng tốc độ với thư tay: khung trượt vào, ruột trượt ngược lại (chỉ transform).
-   Viết xong thì main.js thêm .done để bỏ cắt mép (dây, nhựa ruồi của thẻ CTA thò ra ngoài). */
-.wipe {
-  display: inline-block;
-  vertical-align: top;
-  overflow: hidden;
-  transform: translateX(-100%);
-  transition: transform 1.75s cubic-bezier(.4, .1, .6, 1);
+/* chữ ký: mờ dần hiện ra (chậm hơn 25% cho cùng nhịp với thư tay) */
+.letter-sign {
+  opacity: 0;
+  transform: translateY(calc(1 * var(--qh)));
+  transition: opacity 1.45s ease, transform 1.45s var(--ease-soft);
 }
-.wipe-in {
-  display: inline-block;
-  transform: translateX(100%);
-  transition: transform 1.75s cubic-bezier(.4, .1, .6, 1);
-}
-.on > .wipe, .show > .wipe, .on > .wipe > .wipe-in, .show > .wipe > .wipe-in { transform: none; }
-.wipe.done { overflow: visible; }
+.letter-sign.on { opacity: 1; transform: none; }
 .letter-body .line.blank { height: .6em; }
 .letter-sign {
   align-self: flex-end;
@@ -399,10 +388,11 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
 .letter-cta {
   margin-top: calc(1.6 * var(--qh));
   opacity: 0;
-  transition: opacity .3s ease;
+  transform: translateY(calc(1 * var(--qh)));
+  transition: opacity 1.05s ease, transform 1.05s var(--ease-soft);   /* mờ dần hiện ra, chậm hơn 25% */
   pointer-events: none;
 }
-.letter-cta.show { opacity: 1; pointer-events: auto; }
+.letter-cta.show { opacity: 1; transform: none; pointer-events: auto; }
 
 /* ===== Pháo giấy khi mở quà ===== */
 .sparkles { position: absolute; left: 50%; top: 58%; width: 0; height: 0; }
@@ -476,27 +466,6 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   transform-origin: 0 50%;
   transform: scaleX(.05);
   transition: transform .4s ease;
-}
-
-/* ===== Màn dọc: gợi ý nhỏ ở cảnh 0 (không xoay theo #app, đọc được khi đang cầm dọc) ===== */
-#rotate {
-  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 200;
-  display: none; align-items: center; gap: 10px;
-  padding: 8px 16px 8px 12px; border-radius: 999px;
-  background: rgba(255, 255, 255, .92); box-shadow: 0 3px 0 var(--paper-edge);
-  color: var(--brown); font-family: var(--round); font-weight: 800; font-size: 15px; white-space: nowrap;
-  transform: translateX(-50%);
-  pointer-events: none;
-  transition: opacity .6s ease;
-}
-.rotate-phone {
-  width: 16px; height: 26px; flex: none;
-  border: 3px solid var(--brown); border-radius: 5px;
-  animation: rotate-phone 2.4s ease-in-out infinite;
-}
-@keyframes rotate-phone { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
-@media (orientation: portrait) {
-  body[data-scene="loading"] #rotate, body[data-scene="0"] #rotate { display: flex; }
 }
 
 /* ===== Giảm chuyển động: xử lý trong main.js (Pin hiện bằng fade, phong bì hiện bằng fade, tuyết ít & chậm) ===== */

@@ -173,8 +173,7 @@ function fillTexts() {
     $('#gate-note').appendChild(n);
   });
   setRich($('#letter-title'), CONTENT.letterTitle);
-  els.letterSign.innerHTML = '<span class="wipe"><span class="wipe-in"></span></span>';
-  els.letterSign.querySelector('.wipe-in').textContent = fill(CONTENT.signature);
+  els.letterSign.textContent = fill(CONTENT.signature);
   els.btnSurprise.querySelector('.tag-text').textContent = CONTENT.ctaSurprise;
   els.btnReplay.textContent = CONTENT.replayBtn;
 
@@ -466,7 +465,7 @@ async function enter3() {
   hero.hold(false).set({ armL: -18, armR: -10, tilt: 5 * dir, lookX: 0.8 * dir, lookY: -0.2 }).expr('smile');
 
   await sleep(1200);
-  // nhịp chữ (chủ project chốt 2026-12-14: chậm hơn 25%): mỗi dòng thư tay, chữ ký, nút CTA đều "viết dần" ~1,75 giây
+  // nhịp chữ (chủ project chốt 2026-12-14: chậm hơn 25%): mỗi dòng thư tay "viết dần" ~1,75 giây; chữ ký, nút CTA mờ dần hiện ra
   const lines = [...els.letterBody.children];
   for (let i = 0; i < lines.length; i++) {
     await sleep(530);
@@ -484,8 +483,6 @@ async function enter3() {
   hero.set({ armR: -50, armL: -8, tilt: -7, lookX: 0, lookY: 0.2 }).expr('touched');   // tay đặt lên ngực, xúc động
   await sleep(1870);
   show(els.btnSurprise);
-  await sleep(1800);
-  els.btnSurprise.querySelector('.wipe').classList.add('done');                 // viết xong: thả dây, nhựa ruồi ra ngoài khung
 }
 
 /* Phóng `el` từ vị trí của `from` ra chỗ của nó (FLIP) */
@@ -601,7 +598,6 @@ function replay() {
   els.hero.classList.remove('burst', 'fade', 'in');
   els.envelope.removeAttribute('style');
   [els.letterSign, ...els.letterBody.children].forEach((e) => e.classList.remove('on'));
-  document.querySelectorAll('#letter .wipe').forEach((e) => e.classList.remove('done'));
   resetHero();
   if (music && !muted && music.paused) music.play().catch(() => {});
   scene = -1;

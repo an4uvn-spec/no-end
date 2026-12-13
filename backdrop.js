@@ -445,6 +445,7 @@ const BG_THEMES = {
     mul: [0.96, 0.74, 0.74], keep: 0.5,                          // keep: phần giữ lại màu gốc ở vùng sáng (tuyết hồng nhạt chứ không cam đậm)
     sky: ['#4f4a9c', '#b8659a', '#f08a72', '#ffc98a'], skyAt: [0, 0.34, 0.56, 0.72],
     halo: 0.22, lampGlow: 0.5,
+    bulbHalo: [3.1, 0.42], ornaments: true, treeGlow: 0.18,       // đèn trên cây sáng như bản đêm (chủ project chốt 2026-12-14)
     extra: `<radialGradient id="bg-sunset-sun"><stop offset="0" stop-color="#fff1c2"/><stop offset=".22" stop-color="#ffd27a"/><stop offset=".5" stop-color="#ff9d6b" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a6b" stop-opacity="0"/></radialGradient>`,
     sun: `<circle cx="840" cy="440" r="330" fill="url(#bg-sunset-sun)"/><circle cx="840" cy="440" r="78" fill="#ffd98a"/><circle cx="840" cy="440" r="78" fill="none" stroke="#fff1c2" stroke-width="6" opacity=".7"/>
       <path d="M640 400 H1040 M700 420 H980" stroke="#ff9d7a" stroke-width="6" stroke-linecap="round" opacity=".45"/>`,
