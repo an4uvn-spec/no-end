@@ -466,10 +466,7 @@ async function enter2() {
   hero.wiggle(true);                                     // phong bì rung nhẹ định kỳ
   els.hit.classList.add('on');
   later(() => { if (scene === 2) pointAt(els.hit); }, 3000);   // chưa chạm thì hiện tay chỉ
-  // ~8 giây sau xe vòng lại từ phải sang trái (như ông già Noel ngó xem thư tới tay chưa);
-  // nếu người xem vẫn chưa chạm phong bì thì cứ ~10 giây bay ngang một lượt, đổi chiều mỗi lần. Cảnh 3 (đọc thư) không bay.
-  const again = (dir, ms) => later(() => { if (scene !== 2) return; bg.fly({ dir, dur: 13, y: dir < 0 ? 150 : 210 }); again(-dir, 13000 + 10000); }, ms);   // nghỉ ~10 giây sau khi lượt trước bay hết (13 giây)
-  again(-1, 8000);
+  // cảnh 2, 3 không có xe tuần lộc (lượt xe vòng lại phải → trái chuyển sang cảnh 4, lúc mở quà)
 }
 
 /* Thẻ phóng ra phía còn trống so với nhân vật */
@@ -606,7 +603,7 @@ function onGiftTap() {
 async function celebrate() {
   await sleep(500);
   hero.set({ gift: 0, armL: 160, armR: 160 }).expr('happy').jump(40);
-  bg.fly({ dir: 1, dur: 11, y: 170 });                    // xe tuần lộc bay ngang chúc mừng
+  bg.fly({ dir: -1, dur: 13, y: 150 });                   // xe tuần lộc vòng lại, bay phải → trái chúc mừng
   await sleep(900);
   hero.jump(30); await sleep(900);
   hero.set({ armL: 6, armR: 6 }).expr('smile');
