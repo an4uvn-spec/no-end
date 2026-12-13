@@ -184,10 +184,29 @@ function fillTexts() {
     const d = document.createElement('div');
     d.className = 'hw-line';
     const img = new Image();
+    img.onload = () => setInkEnd(d, img);
     img.src = src; img.alt = ''; img.decoding = 'async'; img.draggable = false;
     d.appendChild(img);
     els.letterBody.appendChild(d);
   });
+}
+
+/* "Viết dần" chỉ chạy tới chỗ hết mực của dòng (dòng ngắn xong sớm, cùng tốc độ viết 1,75 s cho cả bề ngang):
+   đo cột cuối có mực trong ảnh → --f (0–1) cho CSS, thời gian = 1,75 s × f */
+const HW_MS = 1750;
+function setInkEnd(line, img) {
+  let f = 1;
+  try {
+    const w = 256, h = Math.max(1, Math.round(w * img.naturalHeight / img.naturalWidth));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const a = g.getImageData(0, 0, w, h).data;
+    search: for (let x = w - 1; x >= 0; x--) for (let y = 0; y < h; y++) if (a[(y * w + x) * 4 + 3] > 20) { f = Math.min(1, (x + 2) / w); break search; }
+  } catch (e) { f = 1; }
+  line.style.setProperty('--f', f.toFixed(3));
+  line.dataset.ms = Math.round(HW_MS * f);
+  line.style.transitionDuration = `${(HW_MS * f / 1000).toFixed(2)}s, .3s`;
+  img.style.transitionDuration = `${(HW_MS * f / 1000).toFixed(2)}s`;
 }
 
 function buildSparkles() {
@@ -468,17 +487,17 @@ async function enter3() {
   // nhịp chữ (chủ project chốt 2026-12-14: chậm hơn 25%): mỗi dòng thư tay "viết dần" ~1,75 giây; chữ ký, nút CTA mờ dần hiện ra
   const lines = [...els.letterBody.children];
   for (let i = 0; i < lines.length; i++) {
+    const ms = +lines[i].dataset.ms || HW_MS, last = i === lines.length - 1;
     await sleep(530);
     hero.set({ lookX: 0.3 * dir, lookY: -0.3 + i * 0.12, tilt: 4 * dir });      // mắt về đầu dòng
     await sleep(270);
     lines[i].classList.add('on');
     hero.set({ lookX: 0.65 * dir, tilt: 5 * dir });                             // đọc theo nét chữ
-    await sleep(870);
+    await sleep(ms / 2);
     hero.set({ lookX: 1 * dir, tilt: 6 * dir });                                // tới cuối dòng
-    await sleep(330);
+    await sleep(last ? ms / 2 : Math.max(0, ms / 2 - 550));                     // dòng sau bắt đầu khi dòng này sắp xong
   }
-  await sleep(550);                                                            // dòng cuối vừa viết xong (1,75 s) → hiện chữ ký ngay
-  els.letterSign.classList.add('on');
+  els.letterSign.classList.add('on');                                          // dòng cuối vừa viết xong → chữ ký hiện ngay
   await sleep(1800);
   hero.set({ armR: -50, armL: -8, tilt: -7, lookX: 0, lookY: 0.2 }).expr('touched');   // tay đặt lên ngực, xúc động
   await sleep(1870);

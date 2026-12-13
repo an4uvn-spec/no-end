@@ -369,11 +369,11 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   transition: opacity 1.1s ease, transform 1.1s var(--ease-soft);
 }
 .letter-body .line.on { opacity: 1; transform: none; }
-/* chữ ký: mờ dần hiện ra (chậm hơn 25% cho cùng nhịp với thư tay) */
+/* chữ ký: mờ dần hiện ra ngay khi dòng thư tay cuối viết xong */
 .letter-sign {
   opacity: 0;
   transform: translateY(calc(1 * var(--qh)));
-  transition: opacity 1.45s ease, transform 1.45s var(--ease-soft);
+  transition: opacity .6s ease, transform .6s var(--ease-soft);   /* hiện nhanh, ngay sau dòng thư cuối */
 }
 .letter-sign.on { opacity: 1; transform: none; }
 .letter-body .line.blank { height: .6em; }
@@ -600,7 +600,7 @@ body.reduced .tw { animation-duration: 3.6s; }
 /* "viết dần": khung dòng trượt từ trái vào, ảnh bên trong trượt ngược lại → phần hiện ra lớn dần từ trái sang phải (chỉ transform) */
 .hw-line {
   position: absolute;
-  top: 0; left: 0; width: 100%; height: 100%;
+  top: 0; left: 0; width: calc(var(--f, 1) * 100%); height: 100%;   /* --f: phần có mực (main.js đo) */
   overflow: hidden;
   opacity: 0;
   transform: translateX(-100%);
@@ -608,9 +608,9 @@ body.reduced .tw { animation-duration: 3.6s; }
 }
 .hw-line img {
   position: absolute;
-  top: 0; left: 0; width: 100%; height: 100%;
+  top: 0; left: 0; width: calc(100% / var(--f, 1)); height: 100%;   /* ảnh vẫn đúng cỡ cả khung */
   opacity: .7;                       /* mực nhạt bớt 30% (chủ project chốt 2026-12-14) */
-  transform: translateX(100%);
+  transform: translateX(calc(var(--f, 1) * 100%));
   transition: transform 1.75s cubic-bezier(.4, .1, .6, 1);
   -webkit-user-select: none; user-select: none;
   pointer-events: none;
