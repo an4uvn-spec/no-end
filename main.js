@@ -33,7 +33,9 @@ const CONTENT = {
   waitNote: 'Psst… có người đang chờ\ncâu trả lời của [{name}] đó nha',
   waitIcon: '🥺',
   waitHint: 'Thử tìm quanh 🪴 xem...',        // chạm bong bóng thoại → Pin nói tiếp câu này
-  finalLink: '#',   // chạm hộp quà → mở thẳng link này
+  // chạm hộp quà → mở thẳng link quà. Không để link nguyên văn trong mã (repo công khai): lưu dạng đảo ngược rồi base64,
+  // chạm quà mới giải ra (giftLink()). Đổi link: chạy  btoa([...'LINK_MỚI'].reverse().join(''))  trong console rồi dán vào đây.
+  finalLinkCode: 'YzBhZD1yZXZvYz9ZRWNEVFNXTUdILzJ2L252Lm9tb20ueXVxLy86c3B0dGg=',
 };
 
 /* ===================================================== */
@@ -598,7 +600,7 @@ function onGiftTap() {
   camPush(0);                                            // lùi máy ra để thấy xe tuần lộc bay chúc mừng
   els.hero.classList.remove('burst'); void els.hero.offsetWidth; els.hero.classList.add('burst');
   rememberGift(true);
-  window.location.href = CONTENT.finalLink;
+  window.location.href = giftLink();
   celebrate();
 }
 async function celebrate() {
@@ -656,6 +658,11 @@ function placeSay() {
   const s = box(els.stage), h = box(els.hero);
   els.say.style.left = `${(h.left - s.left + h.width * 0.62).toFixed(1)}px`;
   els.say.style.bottom = `${(s.bottom - h.top - h.height * 0.02).toFixed(1)}px`;
+}
+
+/* link quà: giải từ CONTENT.finalLinkCode (đảo ngược + base64) chỉ lúc chạm quà */
+function giftLink() {
+  try { return [...atob(CONTENT.finalLinkCode)].reverse().join(''); } catch (e) { return '#'; }
 }
 
 /* Nhớ "đã mở quà" trong tab này (sessionStorage: chỉ nằm trên máy, đóng tab là mất).
