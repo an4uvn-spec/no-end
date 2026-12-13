@@ -10,6 +10,9 @@ const CONTENT = {
   startBtn: 'Are you ready? 🎄',
   envelopeTo: 'Gửi {name}',      // chữ viết tay trên phong bì
   ctaSurprise: 'Hmm...có quên gì ko nhỉ?',
+  // màn đầu, dưới nút bắt đầu: Safari để Hide IP Address = "Trackers and Websites" thì trang quà (quỹ) báo 403
+  // [chữ trong ngoặc vuông] in đậm
+  gateNote: 'Để xem tiếp cần chỉnh [Settings › Safari › Hide IP Address] → [Trackers Only]',
 
   letterTitle: 'Merry [Christmas]',
   // Lời chúc = thư tay của chủ project: mỗi dòng một ảnh mực (tách từ ảnh chụp, nền trong suốt), hiện lần lượt.
@@ -162,6 +165,13 @@ function fillTexts() {
   document.querySelectorAll('#gate-title .gt-2').forEach((n) => (n.textContent = t2));
   $('#gate-title').setAttribute('aria-label', `${t1} ${t2}`.trim());
   els.btnStart.textContent = CONTENT.startBtn;
+  CONTENT.gateNote.split(/(\[[^\]]*\])/).forEach((part) => {   // [..] → <b>, phần còn lại là chữ thường
+    if (!part) return;
+    const bold = /^\[.*\]$/.test(part);
+    const n = bold ? document.createElement('b') : document.createTextNode(part);
+    if (bold) n.textContent = part.slice(1, -1);
+    $('#gate-note').appendChild(n);
+  });
   setRich($('#letter-title'), CONTENT.letterTitle);
   els.letterSign.innerHTML = '<span class="wipe"><span class="wipe-in"></span></span>';
   els.letterSign.querySelector('.wipe-in').textContent = fill(CONTENT.signature);

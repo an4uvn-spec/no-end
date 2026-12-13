@@ -188,6 +188,20 @@ body:not([data-scene="0"]) .gate { opacity: 0; transform: scale(.96); pointer-ev
   box-shadow: 0 0 0 2px #b42f2a, 0 3.5px 0 #b42f2a, 0 7px 10px rgba(90, 30, 20, .2);
   animation: breathe 2.6s ease-in-out infinite;
 }
+.gate-note {
+  margin-top: calc(4.5 * var(--qh));
+  max-width: calc(70 * var(--qw));
+  padding: .45em 1em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 0 var(--paper-edge);
+  color: var(--brown);
+  font-family: var(--round);
+  font-weight: 600;
+  font-size: clamp(11px, calc(3.2 * var(--qh)), 15px);
+  line-height: 1.35;
+}
+.gate-note b { font-weight: 800; color: #c7322d; white-space: nowrap; }
 #btn-start::after { content: ''; position: absolute; top: -10px; bottom: -10px; left: -6px; right: -6px; }
 #btn-start:active { box-shadow: 0 0 0 2px #b42f2a, 0 1.5px 0 #b42f2a; }
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
