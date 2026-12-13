@@ -477,7 +477,7 @@ async function enter3() {
     hero.set({ lookX: 1 * dir, tilt: 6 * dir });                                // tới cuối dòng
     await sleep(330);
   }
-  await sleep(1200);
+  await sleep(550);                                                            // dòng cuối vừa viết xong (1,75 s) → hiện chữ ký ngay
   els.letterSign.classList.add('on');
   await sleep(1800);
   hero.set({ armR: -50, armL: -8, tilt: -7, lookX: 0, lookY: 0.2 }).expr('touched');   // tay đặt lên ngực, xúc động
