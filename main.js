@@ -26,7 +26,7 @@ const CONTENT = {
   signature: '— Với yêu thương 💝',
 
   replayBtn: 'Xem lại từ đầu',
-  finalLink: 'https://example.com',   // chạm hộp quà → mở thẳng link này
+  finalLink: '#',   // chạm hộp quà → mở thẳng link này
 };
 
 /* ===================================================== */

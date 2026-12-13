@@ -609,12 +609,14 @@ body.reduced .tw { animation-duration: 3.6s; }
 .hw-line img {
   position: absolute;
   top: 0; left: 0; width: 100%; height: 100%;
+  opacity: .7;                       /* mực nhạt bớt 30% (chủ project chốt 2026-12-14) */
   transform: translateX(100%);
   transition: transform 1.3s cubic-bezier(.4, .1, .6, 1);
   -webkit-user-select: none; user-select: none;
   pointer-events: none;
 }
-.hw-line.on, .hw-line.on img { opacity: 1; transform: none; }
+.hw-line.on { opacity: 1; transform: none; }
+.hw-line.on img { transform: none; }
 
 /* ===== Bản hoàng hôn (?nen=hoanghon) & ban đêm (?nen=dem): chỉ áp khi body có data-theme, bản ngày không đổi ===== */
 body[data-theme="sunset"] { background: #6b4f8f; }
