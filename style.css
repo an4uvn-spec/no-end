@@ -92,6 +92,10 @@ button, a { font: inherit; touch-action: manipulation; }
 .ly.wide { left: calc((var(--stage-w) - var(--app-w)) / 2 - 10%); right: calc((var(--stage-w) - var(--app-w)) / 2 - 10%); top: -10%; bottom: -10%; }
 /* đèn nhấp nháy: chỉ đổi opacity */
 .tw { animation: twinkle 1.8s ease-in-out infinite alternate; }
+/* sao trời (hoàng hôn / đêm): 3 tấm riêng, cả tấm nhấp nháy lệch nhịp (main.js buildDepth) */
+.ly.stars { animation: twinkle 1.8s ease-in-out infinite alternate; }
+.ly.stars.s1 { animation-delay: -.6s; animation-duration: 2.3s; }
+.ly.stars.s2 { animation-delay: -1.2s; animation-duration: 1.5s; }
 @keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
 
 

@@ -608,7 +608,6 @@ async function celebrate() {
   await sleep(900);
   hero.jump(30); await sleep(900);
   hero.set({ armL: 6, armR: 6 }).expr('smile');
-  show(els.btnReplay);
   await sleep(500);
   pinSays();
 }
@@ -650,6 +649,7 @@ function onSayTap(e) {
   setSay(CONTENT.waitHint);
   popSay();
   hero.set({ tilt: -6, lookX: -0.5, lookY: 0.3 }).jump(10);     // Pin nghiêng đầu ra hiệu "tìm thử đi"
+  later(() => show(els.btnReplay), 1400);                         // "Xem lại từ đầu" hiện sau cùng, khi thoại cuối đã phồng ra xong
 }
 /* đặt bong bóng phía trên bên phải đầu Pin, đuôi chĩa xuống mũ (toạ độ trong #stage) */
 function placeSay() {
@@ -676,7 +676,6 @@ function showEnd() {
   startSnow();
   hero.now({ facing: 0, sack: 1, armL: 6, armR: 6, gift: 0, giftOpen: 1 }).expr('smile');
   placeHero(HOME); bg.setCam(0);
-  show(els.btnReplay);
   later(pinSays, 600);
   document.addEventListener('pointerdown', () => { if (!muted) startMusic(); }, { once: true, capture: true });
 }
@@ -721,6 +720,21 @@ function buildDepth() {
     sv.setAttribute('viewBox', '0 0 1600 900'); sv.setAttribute('preserveAspectRatio', 'xMidYMid slice'); sv.setAttribute('overflow', 'visible');
     sv.appendChild(root.querySelector('#bg-' + id));
     el.appendChild(sv); els.world.appendChild(el);
+  }
+  // sao (bản hoàng hôn / đêm): nếu nằm chung lớp trời thì mỗi lần một ngôi sao nhấp nháy Safari phải vẽ lại cả lớp trời
+  // (trời + mặt trời lặn / trăng, phóng ×16 trong khung 3D) → giật, nhất là khi xe tuần lộc bay. Tách sao ra 3 tấm riêng
+  // cùng độ sâu, sao đứng yên, cả tấm nhấp nháy bằng opacity (chỉ ghép lớp, không vẽ lại).
+  const stars = root.querySelector('#bg-stars');
+  if (stars) {
+    const groups = [0, 1, 2].map((i) => {
+      const el = document.createElement('div'), sv = document.createElementNS(NS, 'svg'), g = document.createElementNS(NS, 'g');
+      el.className = `ly stars s${i}`; el.dataset.f = '.06'; el.setAttribute('aria-hidden', 'true');
+      sv.setAttribute('viewBox', '0 0 1600 900'); sv.setAttribute('preserveAspectRatio', 'xMidYMid slice'); sv.setAttribute('overflow', 'visible');
+      sv.appendChild(g); el.appendChild(sv); els.world.appendChild(el);
+      return g;
+    });
+    [...stars.children].forEach((s, i) => { s.classList.remove('tw'); s.removeAttribute('style'); groups[i % 3].appendChild(s); });
+    stars.remove();
   }
   // xếp theo thứ tự xa → gần (Safari vẫn tự sắp theo độ sâu, đây là thứ tự dự phòng)
   depthLayers = [...els.world.children].map((el) => ({ el, f: +el.dataset.f })).sort((a, b) => a.f - b.f);
