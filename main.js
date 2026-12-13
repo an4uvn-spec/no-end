@@ -29,6 +29,9 @@ const CONTENT = {
   signature: '— Với yêu thương 💝',
 
   replayBtn: 'Xem lại từ đầu',
+  // sau khi mở quà: Pin nhắn người xem (\n = xuống dòng, [chữ] tô đỏ)
+  waitNote: 'Psst… có người đang chờ\ncâu trả lời của [{name}] đó nha',
+  waitIcon: '🥺',
   finalLink: '#',   // chạm hộp quà → mở thẳng link này
 };
 
@@ -108,7 +111,7 @@ function init() {
     sparkles: $('#hero .sparkles'), pointer: $('#pointer'),
     letter: $('#letter'), letterBody: $('#letter-body'),
     letterSign: $('#letter-sign'), btnSurprise: $('#btn-surprise'),
-    btnStart: $('#btn-start'), btnReplay: $('#btn-replay'),
+    btnStart: $('#btn-start'), btnReplay: $('#btn-replay'), say: $('#pin-say'),
     audio: $('#audio-toggle'), stage: $('#stage'), app: $('#app'), view: $('#view'), world: $('#world'),
   });
 
@@ -133,7 +136,8 @@ function init() {
   if (/[?&]debug=1/.test(location.search)) debugOverlay();
   preload().then(() => {
     els.loading.classList.add('done');
-    goTo(0);
+    if (giftOpened()) showEnd();          // đã mở quà ở tab này rồi mà Safari tải lại trang → vào thẳng cảnh cuối
+    else goTo(0);
   });
 }
 
@@ -176,6 +180,16 @@ function fillTexts() {
   els.letterSign.textContent = fill(CONTENT.signature);
   els.btnSurprise.querySelector('.tag-text').textContent = CONTENT.ctaSurprise;
   els.btnReplay.textContent = CONTENT.replayBtn;
+  const say = $('#pin-say-text');
+  fill(CONTENT.waitNote).split('\n').forEach((ln, i) => {
+    if (i) say.appendChild(document.createElement('br'));
+    ln.split(/(\[[^\]]*\])/).forEach((part) => {
+      if (!part) return;
+      if (/^\[.*\]$/.test(part)) { const b = document.createElement('b'); b.textContent = part.slice(1, -1); say.appendChild(b); }
+      else say.appendChild(document.createTextNode(part));
+    });
+  });
+  if (CONTENT.waitIcon) { const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = CONTENT.waitIcon; say.appendChild(ic); }
 
   // thư tay: mỗi dòng một lớp ảnh phủ kín khung (cùng toạ độ với ảnh gốc), hiện bằng cách "viết dần" từ trái sang
   els.letterBody.innerHTML = '';
@@ -247,6 +261,7 @@ function bindEvents() {
     // chưa vào cảnh 1: Pin đứng chờ ngoài mép trái MÀN HÌNH → tính lại theo khung mới (xoay máy, thanh Safari co giãn)
     placeHero(scene < 1 ? startX() : heroX);
     if (pointTarget) placePointer(pointTarget);
+    if (els.say.classList.contains('show')) placeSay();
   });
 }
 
@@ -589,6 +604,7 @@ function onGiftTap() {
   hero.giftReady(false).set({ giftOpen: 1 }).expr('wow');
   camPush(0);                                            // lùi máy ra để thấy xe tuần lộc bay chúc mừng
   els.hero.classList.remove('burst'); void els.hero.offsetWidth; els.hero.classList.add('burst');
+  rememberGift(true);
   window.location.href = CONTENT.finalLink;
   celebrate();
 }
@@ -600,6 +616,44 @@ async function celebrate() {
   hero.jump(30); await sleep(900);
   hero.set({ armL: 6, armR: 6 }).expr('smile');
   show(els.btnReplay);
+  await sleep(500);
+  pinSays();
+}
+
+/* Pin nghiêng đầu nhìn người xem, bong bóng thoại hiện cạnh đầu */
+function pinSays() {
+  hero.set({ tilt: 7, lookX: 0.25, lookY: 0.15, armR: -30 }).expr('smile');
+  placeSay();
+  show(els.say);
+}
+/* đặt bong bóng phía trên bên phải đầu Pin, đuôi chĩa xuống mũ (toạ độ trong #stage) */
+function placeSay() {
+  const s = box(els.stage), h = box(els.hero);
+  els.say.style.left = `${(h.left - s.left + h.width * 0.62).toFixed(1)}px`;
+  els.say.style.bottom = `${(s.bottom - h.top - h.height * 0.02).toFixed(1)}px`;
+}
+
+/* Nhớ "đã mở quà" trong tab này (sessionStorage: chỉ nằm trên máy, đóng tab là mất).
+   Safari đôi khi tải lại trang khi người xem quay về từ link quà → khỏi phải xem lại từ đầu. */
+const GIFT_KEY = 'thiep-noel-da-mo-qua';
+function rememberGift(on) {
+  try { if (on) sessionStorage.setItem(GIFT_KEY, '1'); else sessionStorage.removeItem(GIFT_KEY); } catch (e) { /* chế độ riêng tư cũ: bỏ qua */ }
+}
+function giftOpened() {
+  try { return sessionStorage.getItem(GIFT_KEY) === '1'; } catch (e) { return false; }
+}
+/* Cảnh cuối dựng ngay (không chạy lại cảnh 0–4): Pin đứng cạnh túi, quà đã mở, bong bóng thoại + nút "Xem lại từ đầu".
+   iOS chưa cho phát nhạc khi chưa chạm → lần chạm đầu tiên bật nhạc. */
+function showEnd() {
+  scene = 4; busy = true;
+  els.body.dataset.scene = '4';
+  els.veil.classList.add('off');
+  startSnow();
+  hero.now({ facing: 0, sack: 1, armL: 6, armR: 6, gift: 0, giftOpen: 1 }).expr('smile');
+  placeHero(HOME); bg.setCam(0);
+  show(els.btnReplay);
+  later(pinSays, 600);
+  document.addEventListener('pointerdown', () => { if (!muted) startMusic(); }, { once: true, capture: true });
 }
 
 /* Xem lại: reset mọi thứ, quay về cảnh 1 (nhạc và tuyết vẫn chạy) */
@@ -611,7 +665,8 @@ function replay() {
   busy = false;
   els.dim.classList.remove('on');
   hidePointer();
-  [els.btnSurprise, els.letter, els.btnReplay].forEach((e) => show(e, false));
+  [els.btnSurprise, els.letter, els.btnReplay, els.say].forEach((e) => show(e, false));
+  rememberGift(false);
   els.letter.removeAttribute('style');
   els.hit.classList.remove('on');
   els.hero.classList.remove('burst', 'fade', 'in');

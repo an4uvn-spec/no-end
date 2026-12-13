@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
   <!-- ?v=…: đổi số mỗi lần sửa để điện thoại không dùng bản cũ trong cache -->
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=33">
 </head>
 <body data-scene="loading">
 
@@ -123,6 +123,10 @@
 
     <!-- Sau khi mở quà (nếu người xem quay lại trang) -->
     <button id="btn-replay" class="btn btn-secondary replay"></button>
+    <!-- Pin nhắn người xem sau khi mở quà: bong bóng thoại cạnh đầu Pin (main.js đặt vị trí) -->
+    <div id="pin-say" class="pin-say" aria-live="polite">
+      <div class="pin-say-in"><span id="pin-say-text"></span><svg class="pin-say-tail" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 -1 Q6 18 2 28 Q16 16 24 -1" fill="#fff" stroke="#5a4636" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 -3.2 H23" stroke="#fff" stroke-width="4"/></svg></div>
+    </div>
   </main>
 
   <button id="audio-toggle" class="audio-toggle" aria-label="Tắt nhạc">
@@ -141,8 +145,8 @@
   </div>
 
 
-  <script src="backdrop.js?v=32" defer></script>
-  <script src="pin.js?v=32" defer></script>
-  <script src="main.js?v=32" defer></script>
+  <script src="backdrop.js?v=33" defer></script>
+  <script src="pin.js?v=33" defer></script>
+  <script src="main.js?v=33" defer></script>
 </body>
 </html>
