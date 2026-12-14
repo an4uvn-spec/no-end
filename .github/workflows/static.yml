@@ -31,6 +31,16 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Make day/, sunset/, night/ pages
+        # mỗi bản nền một đường dẫn: chép index.html vào thư mục con, trỏ CSS/JS lên thư mục cha
+        run: |
+          for d in day sunset night; do
+            mkdir -p "$d"
+            sed -e 's#href="style\.css#href="../style.css#' \
+                -e 's#src="\([a-z]*\.js\)#src="../\1#' index.html > "$d/index.html"
+            grep -q 'href="../style.css' "$d/index.html"
+            test "$(grep -c 'src="\.\./[a-z]*\.js' "$d/index.html")" -eq 3
+          done
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

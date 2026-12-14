@@ -3,7 +3,8 @@
    ===================================================== */
 const CONTENT = {
   recipientParam: 'to',          // ?to=Tên → "Gửi Tên"
-  themeParam: 'nen',             // ?nen=hoanghon / ?nen=dem → nền hoàng hôn / ban đêm; không có = ban ngày
+  // bản nền theo đường dẫn: …/day/, …/sunset/, …/night/ (thư mục do workflow deploy tạo, chép index.html)
+  themePaths: { day: 'day', sunset: 'sunset', night: 'night' },
   defaultRecipient: 'MM',
   // [chữ trong ngoặc vuông] được tô màu nhấn
   gateTitle: 'Merry\n[Christmas]',
@@ -63,8 +64,11 @@ let timers = [];
 let busy = false;
 let token = 0;                 // tăng khi "Xem lại" → mọi chuỗi động tác cũ tự dừng
 let bg = null, hero = null;
-/* Bản nền: mỗi bản một link/QR riêng. Bản ngày (không tham số) không đổi gì so với trước */
-const THEME = { hoanghon: 'sunset', dem: 'night' }[new URLSearchParams(location.search).get(CONTENT.themeParam)] || 'day';
+/* Bản nền: mỗi bản một link/QR riêng, nhận theo thư mục cuối của đường dẫn; không khớp = ban ngày */
+const THEME = CONTENT.themePaths[location.pathname.split('/').filter((s) => s && s !== 'index.html').pop()] || 'day';
+/* Asset tính theo chỗ đặt main.js, để trang trong thư mục con (day/, sunset/, night/) vẫn tải được nhạc, thư tay */
+const ROOT = new URL('.', document.currentScript.src).href;
+const asset = (p) => ROOT + p;
 
 const HOME = 0.37;             // chỗ Pin đứng: mép trái khung Pin ở 37% bề ngang sân khấu (túi không lấn cây thông)
 const CAM0 = 140;              // máy lia từ 140 đơn vị nền về 0 khi Pin đi vào
@@ -193,7 +197,7 @@ function fillTexts() {
     d.className = 'hw-line';
     const img = new Image();
     img.onload = () => setInkEnd(d, img);
-    img.src = src; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+    img.src = asset(src); img.alt = ''; img.decoding = 'async'; img.draggable = false;
     d.appendChild(img);
     els.letterBody.appendChild(d);
   });
@@ -263,7 +267,7 @@ function bindEvents() {
 /* ===== Âm thanh ===== */
 function startMusic() {
   if (!music) {
-    music = new Audio('assets/audio/bgm.mp3');
+    music = new Audio(asset('assets/audio/bgm.mp3'));
     music.loop = true;
     music.volume = 0.55;
   }
